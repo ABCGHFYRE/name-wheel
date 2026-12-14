@@ -1,0 +1,2772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>Name Wheel</title>
+<script id="savedData" type="application/json">null</script>
+<script>window.NW_VERSION = '2026.12.14.1';</script>
+<script>
+// Automatic updates: if a newer version was downloaded earlier, run it instead of this one.
+// Classes saved inside this file are carried into the newer version.
+(function () {
+  window.nwNewer = function (a, b) {
+    a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
+    for (var i = 0; i < Math.max(a.length, b.length); i++) { var x = a[i] || 0, y = b[i] || 0; if (x !== y) return x > y; }
+    return false;
+  };
+  try {
+    // "Restart now" also hands the update over in window.name, which always survives the reload.
+    var wn = ''; try { wn = String(window.name || ''); if (wn.indexOf('nwUpdate:') === 0) window.name = ''; else wn = ''; } catch (e) { wn = ''; }
+    if (/[?#&]noupdate\b/.test(location.href)) return;
+    var raw = localStorage.getItem('nameWheel.app');
+    if (wn) {
+      try {
+        var pass = wn.slice(9), pc = JSON.parse(pass), lc = raw ? JSON.parse(raw) : null;
+        if (pc && pc.html && (!lc || !lc.html || window.nwNewer(pc.v, lc.v))) { raw = pass; try { localStorage.setItem('nameWheel.app', pass); } catch (e) {} }
+      } catch (e) {}
+    }
+    if (!raw) return;
+    var c = JSON.parse(raw);
+    if (!c || !c.html) { localStorage.removeItem('nameWheel.app'); return; }
+    if (!window.nwNewer(c.v, window.NW_VERSION)) {
+      // Same version as this file: nothing to do. Older than this file: no longer needed.
+      if (window.nwNewer(window.NW_VERSION, c.v)) localStorage.removeItem('nameWheel.app');
+      return;
+    }
+    // If the downloaded version failed to start twice, go back to this one.
+    // Starts less than 15 seconds apart count once, so quick reloads never undo a good update.
+    var bt = null; try { bt = JSON.parse(localStorage.getItem('nameWheel.boot') || 'null'); } catch (e) {}
+    if (!bt || bt.v !== c.v) bt = { v: c.v, n: 0, t: 0 };
+    if (Date.now() - bt.t > (window.NW_BOOT_GAP != null ? window.NW_BOOT_GAP : 15000)) bt.n++;
+    if (bt.n > 2) { localStorage.removeItem('nameWheel.app'); localStorage.removeItem('nameWheel.boot'); return; }
+    bt.t = Date.now(); localStorage.setItem('nameWheel.boot', JSON.stringify(bt));
+    var data = document.getElementById('savedData'), html = c.html, t = data ? data.textContent.trim() : '';
+    if (t && t !== 'null') html = html.replace(/(<script id="savedData" type="application\/json">)[\s\S]*?(<\/script>)/, function (m, a, b) { return a + t + b; });
+    try { sessionStorage.setItem('nameWheel.updated', c.v); } catch (e) {}
+    window.__nwSwap = true;
+    document.write('<plaintext style="display:none">');
+    document.addEventListener('DOMContentLoaded', function () { document.open(); document.write(html); document.close(); });
+  } catch (e) {}
+})();
+</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='17' r='14.5' fill='%23b7860f'/><circle cx='16' cy='17' r='13.2' fill='%23f2c94c'/><path d='M16 17L11.56 6.28A11.6 11.6 0 0 1 20.44 6.28Z' fill='%23e11d48'/><path d='M16 17L20.44 6.28A11.6 11.6 0 0 1 26.72 12.56Z' fill='%23f59e0b'/><path d='M16 17L26.72 12.56A11.6 11.6 0 0 1 26.72 21.44Z' fill='%232563eb'/><path d='M16 17L26.72 21.44A11.6 11.6 0 0 1 20.44 27.72Z' fill='%2316a34a'/><path d='M16 17L20.44 27.72A11.6 11.6 0 0 1 11.56 27.72Z' fill='%239333ea'/><path d='M16 17L11.56 27.72A11.6 11.6 0 0 1 5.28 21.44Z' fill='%23ea580c'/><path d='M16 17L5.28 21.44A11.6 11.6 0 0 1 5.28 12.56Z' fill='%230d9488'/><path d='M16 17L5.28 12.56A11.6 11.6 0 0 1 11.56 6.28Z' fill='%23db2777'/><circle cx='16' cy='17' r='3.2' fill='%23f2c94c' stroke='%237a5200' stroke-width='1'/><path d='M12.6 0.8h6.8L16 8.2z' fill='%23dc2626' stroke='%237f1d1d' stroke-width='.8' stroke-linejoin='round'/></svg>">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a1020; --panel: #121b30; --panel2: #0d1527; --raise: #1a2640; --raise2: #22304f;
+    --line: rgba(148,163,184,.13); --line2: rgba(148,163,184,.24);
+    --text: #eef2f8; --muted: #8a97ae; --faint: #5d6a82;
+    --accent: #f5a524; --accent2: #ffd25e; --accentText: #1d1303; --glow: rgba(245,165,36,.38);
+    --danger: #f05252; --good: #22c55e; --overlay: rgba(4,8,18,.74);
+    --name1: #ffffff; --name2: #ffe29a;
+    --ease: cubic-bezier(.22,.8,.24,1); --spring: cubic-bezier(.34,1.56,.64,1); --swift: cubic-bezier(.4,0,.2,1);
+    --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a97ae' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  body.light {
+    --bg: #eef1f7; --panel: #ffffff; --panel2: #f5f7fb; --raise: #f0f3f9; --raise2: #e5eaf3;
+    --line: rgba(15,23,42,.08); --line2: rgba(15,23,42,.15);
+    --text: #0f172a; --muted: #5b6780; --faint: #94a0b5; --overlay: rgba(236,240,247,.78);
+    --name1: #0f172a; --name2: #6b4a00; --glow: rgba(245,165,36,.3);
+  }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--text); overflow: hidden;
+         font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased;
+         display: grid; grid-template-columns: minmax(0,1fr) 388px;
+         transition: grid-template-columns .5s var(--ease), background-color .45s var(--swift), color .45s var(--swift); }
+  body.projector { grid-template-columns: minmax(0,1fr) 0px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  ::selection { background: var(--accent); color: var(--accentText); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--faint); background-clip: content-box; border: 3px solid transparent; }
+  .i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ---------- Stage ---------- */
+  #stage { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; isolation: isolate; }
+  #stage::before, #stage::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; transition: opacity .9s var(--swift); }
+  #stage::before { background: radial-gradient(ellipse 52% 50% at 50% 54%, rgba(245,165,36,.13), transparent 72%),
+                               radial-gradient(ellipse 90% 70% at 50% 120%, rgba(56,108,255,.10), transparent 70%); }
+  #stage::after { opacity: 0; background: radial-gradient(ellipse 45% 46% at 50% 54%, rgba(255,196,84,.22), transparent 70%); }
+  body.spinning #stage::after { opacity: 1; }
+  body.light #stage::before { background: radial-gradient(ellipse 52% 50% at 50% 54%, rgba(245,165,36,.16), transparent 72%); }
+  #topbar { display: flex; justify-content: space-between; align-items: flex-start; padding: 18px 24px 0; gap: 16px; }
+  .tb-left { min-width: 0; }
+  #className { font-size: 24px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stats { color: var(--muted); font-size: 14.5px; margin-top: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #wheelWrap { flex: 1; position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  #wheel { display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #toolbar { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 0 16px 22px; flex-wrap: wrap; }
+
+  /* ---------- Controls ---------- */
+  .btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+         height: 40px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line2); background: var(--raise);
+         font-size: 14px; font-weight: 600; white-space: nowrap; user-select: none;
+         transition: transform .18s var(--ease), background-color .2s, border-color .2s, box-shadow .25s var(--ease), color .2s, opacity .2s; }
+  .btn:hover { transform: translateY(-1px); background: var(--raise2); box-shadow: 0 8px 20px rgba(0,0,0,.18); }
+  .btn:active { transform: translateY(0) scale(.97); transition-duration: .08s; }
+  .btn:focus-visible, .tab:focus-visible, .seg-btns button:focus-visible, .icon:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent); }
+  .btn.primary { background: linear-gradient(180deg, var(--accent2), var(--accent)); color: var(--accentText); border-color: transparent;
+                 box-shadow: 0 6px 18px var(--glow), inset 0 1px 0 rgba(255,255,255,.45); }
+  .btn.primary:hover { background: linear-gradient(180deg, #ffdc7a, #f8af33); box-shadow: 0 10px 28px var(--glow), inset 0 1px 0 rgba(255,255,255,.5); }
+  .btn.danger { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
+  .btn.danger:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+  .btn:disabled { opacity: .6; cursor: default; transform: none; }
+  .ripple { position: absolute; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .22; transform: scale(0); animation: ripple .6s var(--ease) forwards; }
+  @keyframes ripple { to { transform: scale(1); opacity: 0; } }
+  #spinBtn { height: 58px; padding: 0 44px; font-size: 21px; font-weight: 800; border-radius: 999px; letter-spacing: .2px; min-width: 190px; }
+  #spinBtn .i { width: 23px; height: 23px; stroke-width: 2.6; }
+  #spinBtn::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; transform: skewX(-20deg);
+                    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); }
+  #spinBtn:not(:disabled):hover::after { animation: shine .9s var(--swift); }
+  @keyframes shine { to { left: 130%; } }
+  #spinBtn:disabled { opacity: .85; }
+  #spinBtn:disabled .i { animation: rot 0.9s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  .pickBox { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); font-weight: 600; }
+  select, input[type=number], input[type=text], textarea { background: var(--panel2); border: 1px solid var(--line2); border-radius: 10px; outline: none;
+         transition: border-color .2s, box-shadow .2s, background-color .3s; }
+  select, input[type=number], input[type=text] { height: 40px; padding: 0 12px; }
+  select { appearance: none; padding-right: 34px; background-image: var(--chev); background-repeat: no-repeat; background-position: right 10px center; background-size: 16px; cursor: pointer; }
+  select:focus, input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  textarea { padding: 10px 12px; resize: vertical; font-size: 14px; line-height: 1.5; min-height: 76px; }
+  input.switch { appearance: none; width: 42px; height: 24px; border-radius: 999px; background: var(--line2); position: relative; cursor: pointer; flex: none;
+                 transition: background-color .25s var(--swift); }
+  input.switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+                         box-shadow: 0 1px 4px rgba(0,0,0,.35); transition: transform .35s var(--spring), width .2s var(--ease); }
+  input.switch:active::before { width: 22px; }
+  input.switch:checked { background: var(--accent); }
+  input.switch:checked::before { transform: translateX(18px); }
+  input.switch:checked:active::before { transform: translateX(14px); }
+  input.switch:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
+  input[type=range] { appearance: none; width: 150px; height: 6px; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(90deg, var(--accent) var(--p, 50%), var(--line2) var(--p, 50%)); }
+  input[type=range]::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 0;
+    box-shadow: 0 1px 5px rgba(0,0,0,.4), 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent); transition: transform .2s var(--spring); }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
+
+  /* segmented control */
+  .seg { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .seg-label { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+  .seg-btns { position: relative; display: flex; background: var(--panel2); border: 1px solid var(--line2); border-radius: 12px; padding: 3px; }
+  .seg-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; border-radius: 9px; background: linear-gradient(180deg, var(--accent2), var(--accent));
+               box-shadow: 0 4px 14px var(--glow); transition: transform .45s var(--spring), width .45s var(--spring); }
+  .seg-btns button { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; border-radius: 9px;
+                     padding: 8px 14px; font-size: 13.5px; font-weight: 700; color: var(--muted); transition: color .3s; }
+  .seg-btns button.on { color: var(--accentText); }
+  .seg-btns button:not(.on):hover { color: var(--text); }
+  .seg-btns .i { width: 16px; height: 16px; }
+
+  /* ---------- Sidebar ---------- */
+  aside { background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden;
+          transition: background-color .45s var(--swift), border-color .45s; box-shadow: -12px 0 40px rgba(0,0,0,.12); }
+  .aside-inner { width: 388px; display: flex; flex-direction: column; min-height: 0; height: 100%; transition: opacity .3s var(--swift), transform .5s var(--ease); }
+  body.projector .aside-inner { opacity: 0; transform: translateX(40px); }
+  .side-head { padding: 18px 18px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .brand { display: flex; align-items: center; justify-content: space-between; }
+  .brand h1 { font-size: 19px; display: flex; align-items: center; gap: 10px; letter-spacing: -.01em; }
+  .logo { width: 30px; height: 30px; flex: none; filter: drop-shadow(0 3px 8px rgba(0,0,0,.3)); transition: transform .8s var(--spring); }
+  .brand:hover .logo { transform: rotate(360deg); }
+  .pill { font-size: 11.5px; font-weight: 700; color: var(--muted); background: var(--panel2); border: 1px solid var(--line); padding: 4px 9px; border-radius: 999px; }
+  .classRow { display: flex; gap: 6px; }
+  .classRow select { flex: 1; min-width: 0; font-weight: 700; }
+  .icon { background: var(--raise); border: 1px solid var(--line2); border-radius: 10px; width: 40px; height: 40px; display: grid; place-items: center; flex: none;
+          transition: background-color .2s, transform .18s var(--ease), color .2s; }
+  .icon:hover { background: var(--raise2); transform: translateY(-1px); }
+  .icon:active { transform: scale(.94); }
+  .icon .i { width: 17px; height: 17px; }
+  #delClassBtn:hover { color: var(--danger); }
+  .tabs { position: relative; display: flex; border-bottom: 1px solid var(--line); padding: 0 12px; }
+  .tab { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: none; border: 0; padding: 12px 4px;
+         font-weight: 700; font-size: 14px; color: var(--muted); transition: color .25s; border-radius: 8px 8px 0 0; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); }
+  .tab .i { width: 16px; height: 16px; }
+  #tabInk { position: absolute; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); box-shadow: 0 0 12px var(--glow);
+            transition: transform .45s var(--spring), width .45s var(--spring); left: 0; }
+  .panel { display: none; flex: 1; overflow-y: auto; padding: 16px 18px 22px; flex-direction: column; gap: 12px; min-height: 0; }
+  .panel.active { display: flex; animation: panelIn .4s var(--ease); }
+  .panel > * { flex-shrink: 0; }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(10px); } }
+  .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 800; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .grid2 .btn { padding: 0 8px; font-size: 13px; }
+  .divider { border-top: 1px solid var(--line); margin: 4px 0; }
+  .hint { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .countRow { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .legend { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .i { width: 14px; height: 14px; color: var(--good); stroke-width: 3; }
+  #roster { display: flex; flex-direction: column; border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; background: var(--panel2); position: relative; }
+  .srow { display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; height: 42px; border-bottom: 1px solid var(--line); background: var(--panel2);
+          transition: background-color .2s, opacity .3s; }
+  .srow:last-child { border-bottom: 0; }
+  .srow:hover { background: var(--raise); }
+  .srow.enter { animation: rowIn .45s var(--spring); }
+  @keyframes rowIn { from { opacity: 0; transform: translateX(-14px); } }
+  .srow.leave { animation: rowOut .32s var(--ease) forwards; pointer-events: none; }
+  @keyframes rowOut { to { opacity: 0; transform: translateX(24px); height: 0; border-bottom-width: 0; } }
+  .srow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 500; cursor: text; transition: opacity .3s, color .3s; }
+  .srow.absent .nm { opacity: .45; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+  .chk { appearance: none; width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--line2); cursor: pointer; flex: none; position: relative;
+         transition: background-color .2s, border-color .2s, transform .15s; }
+  .chk:active { transform: scale(.88); }
+  .chk:checked { background: var(--good); border-color: var(--good); }
+  .chk::after { content: ""; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2.5px 2.5px 0;
+                transform: rotate(45deg) scale(0); transition: transform .3s var(--spring); }
+  .chk:checked::after { transform: rotate(45deg) scale(1); }
+  .badge { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; white-space: nowrap; animation: pop .4s var(--spring); }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+  .badge.grp { background: color-mix(in srgb, var(--gc) 20%, transparent); color: var(--gc); filter: brightness(1.2); }
+  body.light .badge.grp { filter: brightness(.8); }
+  .badge.abs { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
+  button.badge { border: 0; font-family: inherit; cursor: pointer; }
+  .badge.turn { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); transition: background-color .2s; }
+  .badge.turn:hover { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+  .x { background: none; border: 0; color: var(--faint); width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; transition: color .2s, background-color .2s; }
+  .x:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+  .x .i { width: 15px; height: 15px; }
+  .empty { padding: 22px; text-align: center; color: var(--muted); font-size: 14px; }
+  .setting { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 14.5px; cursor: pointer; }
+  .setting > span { line-height: 1.35; }
+  .setting small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .setting.stack { flex-direction: column; align-items: stretch; gap: 8px; cursor: default; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; font-size: 13px; color: var(--muted); align-items: center; }
+  .kbd { display: inline-block; min-width: 24px; text-align: center; border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px;
+         font-size: 11.5px; font-weight: 700; color: var(--text); background: var(--panel2); }
+  .hitem { display: flex; gap: 12px; font-size: 14px; padding: 9px 2px; border-bottom: 1px solid var(--line); animation: rowIn .4s var(--ease) both; }
+  .hitem time { color: var(--muted); font-size: 12.5px; min-width: 96px; font-variant-numeric: tabular-nums; }
+  .hitem .hc { color: var(--muted); font-size: 12px; }
+
+  /* ---------- Overlays ---------- */
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 30px;
+             z-index: 20; background: var(--overlay); opacity: 0; visibility: hidden; -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);
+             transition: opacity .35s var(--swift), backdrop-filter .45s var(--swift), -webkit-backdrop-filter .45s var(--swift), visibility 0s linear .45s; }
+  .overlay.show { opacity: 1; visibility: visible; -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+                  transition: opacity .35s var(--swift), backdrop-filter .45s var(--swift), -webkit-backdrop-filter .45s var(--swift), visibility 0s; }
+  .card { background: var(--panel); border: 1px solid var(--line2); border-radius: 18px; padding: 24px; width: min(560px, 94vw);
+          display: flex; flex-direction: column; gap: 14px; max-height: 92vh; overflow: auto; box-shadow: 0 30px 80px rgba(0,0,0,.4);
+          transform: translateY(18px) scale(.96); transition: transform .5s var(--spring); }
+  .overlay.show .card { transform: none; }
+  .card h2 { font-size: 20px; letter-spacing: -.01em; }
+  .card.wide { width: min(1200px, 96vw); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .ttl { display: flex; align-items: center; gap: 10px; } .ttl .i { width: 22px; height: 22px; color: var(--accent); }
+
+  /* winner */
+  #winnerOverlay { gap: 18px; overflow: clip; }
+  #rays { position: absolute; left: 50%; top: 42%; width: 170vmax; height: 170vmax; margin: -85vmax 0 0 -85vmax; pointer-events: none; z-index: -1;
+          background: repeating-conic-gradient(from 0deg, rgba(255,214,102,.11) 0deg 7deg, transparent 7deg 18deg);
+          -webkit-mask: radial-gradient(circle, #000 0, rgba(0,0,0,.6) 18%, transparent 46%); mask: radial-gradient(circle, #000 0, rgba(0,0,0,.6) 18%, transparent 46%);
+          opacity: 0; transform: scale(.6) rotate(-20deg); transition: opacity .8s var(--swift), transform 1.2s var(--ease); }
+  #winnerOverlay.show #rays { opacity: 1; transform: scale(1); animation: spinRays 40s linear infinite; }
+  @keyframes spinRays { to { rotate: 360deg; } }
+  #spot { position: absolute; left: 50%; top: 42%; width: 90vmin; height: 60vmin; transform: translate(-50%,-50%); pointer-events: none; z-index: -1;
+          background: radial-gradient(ellipse, rgba(255,200,90,.28), transparent 65%); opacity: 0; transition: opacity 1s var(--swift); }
+  #winnerOverlay.show #spot { opacity: 1; }
+  body.light #rays { background: repeating-conic-gradient(from 0deg, rgba(245,165,36,.14) 0deg 7deg, transparent 7deg 18deg); }
+  #winnerKicker { font-size: 14px; font-weight: 800; letter-spacing: .3em; text-transform: uppercase; color: var(--accent); opacity: 0; transform: translateY(10px); }
+  #winnerOverlay.show #winnerKicker { animation: fadeUp .5s var(--ease) .05s forwards; }
+  #winnerNames { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 48px; max-width: 94vw; perspective: 800px; }
+  .wname { font-weight: 900; text-align: center; line-height: 1.02; letter-spacing: -.02em; filter: drop-shadow(0 10px 30px rgba(245,165,36,.35)); }
+  .word { display: inline-block; white-space: nowrap; }
+  .ch { display: inline-block; background: linear-gradient(180deg, var(--name1) 30%, var(--name2)); -webkit-background-clip: text; background-clip: text; color: transparent;
+        opacity: 0; transform: translateY(.45em) scale(.3) rotateX(70deg); }
+  #winnerOverlay.show .ch { animation: chIn .8s var(--spring) forwards; animation-delay: calc(var(--d) * 1ms); }
+  @keyframes chIn { 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+  #winnerSub { color: var(--muted); font-size: 17px; text-align: center; opacity: 0; }
+  #winnerOverlay.show #winnerSub { animation: fadeUp .5s var(--ease) .45s forwards; }
+  .stagger > * { opacity: 0; }
+  #winnerOverlay.show .stagger > * { animation: fadeUp .55s var(--spring) forwards; animation-delay: calc(var(--base, 550ms) + var(--i, 0) * 70ms); }
+  #winHint { opacity: 0; } #winnerOverlay.show #winHint { animation: fade .6s var(--swift) 1s forwards; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes fade { to { opacity: 1; } }
+  .btn.big { height: 54px; font-size: 18px; padding: 0 28px; border-radius: 14px; } .btn.big .i { width: 21px; height: 21px; }
+  #winnerOverlay.exit-remove .wname { animation: flyDown .5s var(--ease) forwards; }
+  #winnerOverlay.exit-keep .wname { animation: settle .45s var(--ease) forwards; }
+  #winnerOverlay[class*="exit-"] :is(.ch, #winnerKicker, #winnerSub, #winHint, .stagger > *) { opacity: 1; transform: none; animation: none; }
+  #winnerOverlay[class*="exit-"] .stagger > * { opacity: 0; transition: opacity .2s; }
+  @keyframes flyDown { to { transform: translateY(40vh) scale(.25); opacity: 0; filter: blur(4px); } }
+  @keyframes settle { to { transform: scale(1.08); opacity: 0; } }
+
+  /* groups */
+  #groupsOut { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .group { background: var(--panel2); border: 1px solid var(--line2); border-top: 5px solid var(--gc); border-radius: 14px; padding: 12px 14px;
+           animation: deal .55s var(--spring) both; animation-delay: calc(var(--i) * 70ms); box-shadow: 0 8px 22px rgba(0,0,0,.12); }
+  @keyframes deal { from { opacity: 0; transform: translateY(-40px) rotate(calc(var(--r) * 1deg)) scale(.85); } }
+  .group h3 { font-size: 15px; margin-bottom: 6px; color: var(--gc); filter: brightness(1.25); }
+  .group div { font-size: 17px; line-height: 1.55; animation: fade .4s var(--swift) both; opacity: 0; animation-delay: calc(var(--i) * 70ms + 260ms); }
+
+  /* timer */
+  #timerOverlay { gap: 26px; }
+  .ring { position: relative; width: min(62vmin, 520px); aspect-ratio: 1; display: grid; place-items: center; transform: scale(.9); opacity: 0;
+          transition: transform .6s var(--spring), opacity .4s var(--swift); }
+  #timerOverlay.show .ring { transform: none; opacity: 1; }
+  .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 7; }
+  .ring .track { stroke: var(--line2); }
+  .ring .prog { stroke: var(--accent); stroke-linecap: round; filter: drop-shadow(0 0 10px var(--glow)); transition: stroke-dashoffset .12s linear, stroke .5s; }
+  #timerOverlay.warn .ring .prog { stroke: #fb923c; } #timerOverlay.danger .ring .prog { stroke: var(--danger); filter: drop-shadow(0 0 12px rgba(240,82,82,.5)); }
+  #timerDigits { font-size: min(17vmin, 150px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.03em; line-height: 1; transition: color .4s, transform .2s var(--spring); }
+  #timerDigits.beat { transform: scale(1.08); }
+  #timerOverlay.danger #timerDigits { color: var(--danger); }
+  #timerOverlay.done .ring { animation: shake .5s var(--ease) 2; }
+  #timerOverlay.done #timerDigits { animation: blink .5s steps(2) 6; }
+  @keyframes shake { 20%,60% { transform: translateX(-10px); } 40%,80% { transform: translateX(10px); } }
+  @keyframes blink { 50% { opacity: .25; } }
+  #timerPill { position: fixed; top: 14px; left: 50%; display: flex; align-items: center; gap: 8px; z-index: 15; cursor: pointer;
+               background: linear-gradient(180deg, var(--accent2), var(--accent)); color: var(--accentText); font-weight: 800; font-size: 19px; padding: 7px 18px;
+               border-radius: 999px; font-variant-numeric: tabular-nums; box-shadow: 0 8px 24px var(--glow);
+               transform: translate(-50%, -80px); transition: transform .5s var(--spring); }
+  #timerPill.show { transform: translate(-50%, 0); }
+  #timerPill .i { width: 20px; height: 20px; stroke-width: 2.4; }
+
+  /* toast */
+  #toast { position: fixed; bottom: 96px; left: calc((100% - 388px) / 2); z-index: 40; display: flex; align-items: center; gap: 10px; max-width: min(560px, 90vw);
+           background: var(--text); color: var(--bg); padding: 11px 18px 11px 14px; border-radius: 12px; font-size: 14.5px; font-weight: 600;
+           box-shadow: 0 14px 34px rgba(0,0,0,.28); pointer-events: none; opacity: 0; transform: translate(-50%, 24px) scale(.96);
+           transition: opacity .25s var(--swift), transform .45s var(--spring); }
+  #toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  body.projector #toast { left: 50%; }
+  #toast .i { width: 18px; height: 18px; color: var(--accent); stroke-width: 2.4; }
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+  #askOverlay { z-index: 35; }
+  #askArea { min-height: 260px; }
+
+  /* intro */
+  body.intro aside .aside-inner { animation: slideIn .8s var(--ease) both .15s; }
+  body.intro #topbar { animation: fadeDown .7s var(--ease) both .25s; }
+  body.intro #toolbar > * { animation: fadeUp .6s var(--spring) both; animation-delay: calc(500ms + var(--i, 0) * 60ms); }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(40px); } }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-12px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
+  }
+  /* modes */
+  body:not(.mode-groups) .group-only { display: none !important; }
+  body.mode-groups .pick-only, body.mode-custom .pick-only { display: none !important; }
+  body:not(.mode-custom) .custom-only { display: none !important; }
+  #modeSeg .seg-btns button .i { display: none; }
+  .seg-wide .seg-btns button { font-size: 12.5px; padding: 9px 2px; white-space: nowrap; }
+  body.compact #modeSeg .seg-btns button .i { display: inline; }
+  body.mode-custom .tab { font-size: 13px; gap: 5px; padding: 12px 2px; }
+  body.mode-custom .tab .i { width: 14px; height: 14px; }
+  #wheelCards { display: flex; flex-direction: column; gap: 10px; }
+  .wcard { background: var(--panel2); border: 1px solid var(--line2); border-left: 4px solid var(--wc); border-radius: 12px; padding: 10px 10px 10px 12px;
+           display: flex; flex-direction: column; gap: 8px; animation: rowIn .45s var(--spring) both; animation-delay: calc(var(--i) * 40ms); }
+  .wc-head { display: flex; align-items: center; gap: 8px; }
+  .wc-num { width: 24px; height: 24px; border-radius: 50%; background: var(--wc); color: #fff; font-weight: 800; font-size: 12.5px; display: grid; place-items: center; flex: none; }
+  .wc-title { flex: 1; min-width: 0; height: 36px !important; font-weight: 700; }
+  .wc-src { height: 36px !important; font-size: 13.5px; }
+  .wc-items { min-height: 92px; font-size: 14px; }
+  .wtag small { display: block; font-size: .55em; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .75; line-height: 1.3; }
+  .wtag.titled { text-align: center; border-radius: 16px; padding: .35em 1em .4em; }
+  .wtag.cap { background: var(--panel); color: var(--text); border: 1px solid var(--line2); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+  .wtag.cap span { font-size: .62em; font-weight: 600; color: var(--muted); }
+  .wtag.cap small { opacity: 1; color: var(--text); font-size: .62em; }
+  .citem { text-align: center; padding: 14px 26px 18px; border-radius: 20px; background: color-mix(in srgb, var(--panel) 70%, transparent);
+           border: 1px solid var(--line2); border-top: 5px solid var(--wc); box-shadow: 0 18px 40px rgba(0,0,0,.28); opacity: 0; transform: translateY(24px) scale(.7); }
+  #winnerOverlay.show .citem { animation: comboIn .75s var(--spring) forwards; animation-delay: calc(140ms + var(--i) * 150ms); }
+  #winnerOverlay[class*="exit-"] .citem { opacity: 1; transform: none; animation: none; }
+  @keyframes comboIn { to { opacity: 1; transform: none; } }
+  .ctitle { font-size: 13px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--wc); filter: brightness(1.25); margin-bottom: 4px; }
+  body.light .ctitle { filter: brightness(.8); }
+  .cname { font-weight: 900; line-height: 1.05; letter-spacing: -.02em; background: linear-gradient(180deg, var(--name1) 30%, var(--name2)); -webkit-background-clip: text; background-clip: text; color: transparent;
+           filter: drop-shadow(0 8px 24px rgba(245,165,36,.3)); word-break: break-word; }
+  body.compact #winnerNames .citem { padding: 10px 18px 14px; }
+  #topbar { flex-wrap: nowrap; }
+  .seg-wide { align-items: stretch; }
+  .seg-wide .seg-btns { width: 100%; }
+  .seg-wide .seg-btns button { flex: 1; justify-content: center; padding: 9px 10px; font-size: 14px; }
+  #stageBody { flex: 1; display: flex; min-height: 0; }
+  #wheelWrap { flex: 1; min-width: 0; position: relative; display: block; }
+  #wheel { position: absolute; left: 0; top: 0; }
+  #groupBoard { width: 0; overflow: hidden; transition: width .55s var(--ease); flex: none; }
+  body.mode-groups #groupBoard { width: 44%; }
+  .gb-inner { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 6px 22px 10px 4px; min-width: 300px; }
+  .gb-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .gb-title { font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+  .gb-track { height: 6px; border-radius: 999px; background: var(--line2); overflow: hidden; flex: none; }
+  #gbBar { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent2)); box-shadow: 0 0 12px var(--glow); transition: width .6s var(--spring); }
+  #gbCards { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; align-content: start; padding: 4px 4px 8px; }
+  .gcard.deal { animation: deal .55s var(--spring) both; animation-delay: calc(var(--i) * 45ms); }
+  .gcard { position: relative; background: var(--panel); border: 1px solid var(--line2); border-radius: 14px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px;
+           box-shadow: 0 8px 22px rgba(0,0,0,.14); --r: 0;
+           transition: transform .18s var(--ease), box-shadow .25s, border-color .2s; }
+  .gcard::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 14px 14px 0 0; background: var(--gc); }
+  @keyframes deal { from { opacity: 0; transform: translateY(-30px) rotate(calc(var(--r) * 1deg)) scale(.88); } }
+  .ghead { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; color: var(--gc); filter: brightness(1.15); }
+  body.light .ghead { filter: brightness(.85); }
+  .gcount { min-width: 24px; height: 22px; padding: 0 7px; border-radius: 999px; display: grid; place-items: center; font-size: 12px; color: var(--text);
+            background: color-mix(in srgb, var(--gc) 22%, transparent); font-variant-numeric: tabular-nums; }
+  .gnames { display: flex; flex-direction: column; gap: 3px; min-height: 24px; }
+  .gchip { font-size: 13.5px; font-weight: 600; padding: 3px 8px; border-radius: 7px; background: color-mix(in srgb, var(--gc) 14%, var(--panel2));
+           border: 1px solid color-mix(in srgb, var(--gc) 30%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gchip.new { animation: chipIn .55s var(--spring); }
+  @keyframes chipIn { from { transform: scale(.5); opacity: 0; } 50% { background: color-mix(in srgb, var(--gc) 55%, var(--panel2)); } }
+  .gempty { font-size: 12.5px; color: var(--faint); font-style: italic; padding: 4px 2px; }
+  .gcard.hot { transform: translateY(-3px) scale(1.03); border-color: var(--gc); box-shadow: 0 0 0 2px var(--gc), 0 12px 30px color-mix(in srgb, var(--gc) 45%, transparent); transition-duration: .06s; }
+  .gcard.pick { animation: pickPulse .9s var(--ease); }
+  @keyframes pickPulse { 0% { box-shadow: 0 0 0 3px var(--gc), 0 0 40px var(--gc); transform: scale(1.06); } 100% { box-shadow: 0 8px 22px rgba(0,0,0,.14); transform: none; } }
+  .gcard.done { animation: doneWave .7s var(--spring) both; animation-delay: calc(var(--i) * 60ms); }
+  @keyframes doneWave { 40% { transform: translateY(-10px) scale(1.04); box-shadow: 0 0 0 2px var(--gc), 0 14px 34px color-mix(in srgb, var(--gc) 40%, transparent); } }
+  .flychip { position: fixed; left: 0; top: 0; z-index: 25; pointer-events: none; padding: 6px 14px; border-radius: 10px; font-weight: 800; font-size: 16px; white-space: nowrap;
+             color: #fff; background: var(--gc); box-shadow: 0 10px 30px rgba(0,0,0,.35), 0 0 22px color-mix(in srgb, var(--gc) 60%, transparent); will-change: transform; }
+  .wtag { position: absolute; transform: translate(-50%, 0); padding: .3em .9em; border-radius: 999px; font-weight: 800; white-space: nowrap; pointer-events: none; z-index: 2;
+          background: linear-gradient(180deg, var(--accent2), var(--accent)); color: var(--accentText); box-shadow: 0 8px 22px var(--glow); animation: tagIn .5s var(--spring); max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+  .wtag.out { opacity: 0; transform: translate(-50%, 10px) scale(.8); transition: .25s var(--swift); }
+  @keyframes tagIn { from { opacity: 0; transform: translate(-50%, -14px) scale(.4); } }
+  .gcfg { display: flex; align-items: center; gap: 8px; }
+  .gcfg select { height: 38px; }
+  .stepper { display: flex; align-items: center; background: var(--panel2); border: 1px solid var(--line2); border-radius: 11px; padding: 2px; }
+  .stepper .icon { width: 32px; height: 32px; border: 0; background: transparent; }
+  .stepper .icon:hover { background: var(--raise); }
+  .stepper input { width: 44px; height: 32px; border: 0; background: transparent; text-align: center; font-weight: 800; font-size: 15px; padding: 0; -moz-appearance: textfield; }
+  .stepper input::-webkit-inner-spin-button { appearance: none; }
+  .stepper input:focus { box-shadow: none; }
+  #groupCfg .hint { min-width: 64px; }
+  .gb-head > div:first-child { flex: 1; min-width: 0; }
+  .gb-head .btn { height: 36px; padding: 0 12px; font-size: 13px; }
+  /* ---------- Compact layout: phones, tablets and vertical screens ---------- */
+  .short { display: none; }
+  .compact-only { display: none !important; }
+  html, body { height: 100dvh; }
+  #wheel { touch-action: none; }
+  button, .btn, .icon, .tab, select { touch-action: manipulation; }
+  #scrim { position: fixed; inset: 0; z-index: 17; background: rgba(2,6,16,.5); opacity: 0; visibility: hidden; transition: opacity .35s var(--swift), visibility 0s linear .35s; }
+  body.compact { grid-template-columns: minmax(0,1fr); }
+  body.compact .compact-only { display: grid !important; }
+  body.compact .long { display: none; } body.compact .short { display: inline; }
+  body.compact aside { position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; height: min(88dvh, 820px); border-left: 0; border-top: 1px solid var(--line2);
+                       border-radius: 22px 22px 0 0; transform: translateY(104%); transition: transform .5s var(--ease), background-color .45s;
+                       box-shadow: 0 -24px 60px rgba(0,0,0,.45); padding-bottom: env(safe-area-inset-bottom); }
+  body.compact.sheet-open aside { transform: translateY(var(--drag, 0px)); }
+  body.compact.sheet-open.dragging aside { transition: none; }
+  body.compact.sheet-open #scrim { opacity: 1; visibility: visible; transition: opacity .35s var(--swift); }
+  body.compact .aside-inner { width: 100%; }
+  body.compact.projector .aside-inner { opacity: 1; transform: none; }
+  body.compact.intro aside .aside-inner { animation: none; }
+  .sheet-handle { position: relative; height: 26px; place-items: center; cursor: grab; touch-action: none; }
+  .sheet-handle > span { width: 46px; height: 5px; border-radius: 3px; background: var(--line2); }
+  .sheet-handle .icon { position: absolute; right: 12px; top: 8px; width: 34px; height: 34px; }
+  body.compact .side-head { padding-top: 8px; }
+  body.compact #topbar { flex-wrap: wrap; gap: 8px 10px; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
+  body.compact .tb-left { flex: 1; min-width: 0; }
+  body.compact #className { font-size: 20px; }
+  body.compact #stats { font-size: 13px; }
+  body.compact #menuBtn { width: 44px; height: 44px; }
+  body.compact #topbar > .seg { flex-basis: 100%; align-items: stretch; order: 3; }
+  body.compact .tb-left { order: 0; } body.compact #menuBtn { order: 1; } body.compact #topbar > #modeSeg { order: 2; }
+  body.compact #projBtn { display: none; }
+  body.compact #toast { font-size: 13.5px; padding: 9px 14px 9px 12px; max-width: 92vw; }
+  body.compact #winnerOverlay .row { flex-direction: column; align-items: stretch; width: min(100%, 380px); }
+  body.compact #topbar .seg-label { display: none; }
+  body.compact #topbar .seg-btns { width: 100%; }
+  body.compact #topbar .seg-btns button { flex: 1; justify-content: center; padding: 9px 6px; font-size: 13.5px; }
+  body.compact #groupCfg .gcfg { width: 100%; } body.compact #groupCfg select { flex: 1; min-width: 0; }
+  body.compact #stageBody { flex-direction: column; }
+  body.compact #groupBoard { width: auto; height: 0; transition: height .55s var(--ease); }
+  body.compact.mode-groups #groupBoard { width: auto; height: 54%; }
+  body.compact .gb-inner { min-width: 0; padding: 4px 14px 6px; }
+  body.compact #gbCards { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+  body.compact #toolbar { gap: 8px; padding: 8px max(12px, env(safe-area-inset-left)) calc(12px + env(safe-area-inset-bottom)); }
+  body.compact #toolbar > * { flex: 1 1 auto; }
+  body.compact #spinBtn { order: -1; flex: 1 1 100%; height: 56px; min-width: 0; }
+  body.compact #toolbar .btn:not(#spinBtn) { height: 42px; padding: 0 10px; font-size: 13.5px; }
+  body.compact .pickBox { justify-content: center; }
+  body.compact .pickBox select { height: 42px; }
+  body.compact #toast { left: 50%; bottom: calc(132px + env(safe-area-inset-bottom)); }
+  body.compact .btn.big { height: 50px; font-size: 16px; padding: 0 16px; }
+  body.compact #winnerOverlay .row .btn { flex: none; width: 100%; }
+  body.compact #winHint { display: none; }
+  body.compact #timerOverlay .row .btn { flex: 1 1 auto; }
+  body.compact .keys { display: none; }
+  /* short screens: phones turned sideways */
+  body.compact.low #topbar { flex-wrap: nowrap; padding-top: max(8px, env(safe-area-inset-top)); }
+  body.compact.low #topbar > .seg { flex-basis: auto; flex-shrink: 1; min-width: 0; }
+  body.compact.low #topbar .seg-btns button { padding: 7px 9px; font-size: 12.5px; white-space: nowrap; }
+  body.compact.low #toast { bottom: calc(62px + env(safe-area-inset-bottom)); }
+  body.compact #groupCfg .hint { min-width: 0; }
+  body.compact.low #topbar .seg-btns button .i { display: none; }
+  body.compact.low #className { font-size: 17px; }
+  body.compact.low #menuBtn { order: 9; width: 40px; height: 40px; }
+  body.compact.low #toolbar .btn:not(#spinBtn), body.compact.low .pickBox select { height: 40px; }
+  body.compact.low .btn.big { height: 44px; }
+  body.compact.low #winnerOverlay { gap: 10px; }
+  body.compact.low #winnerOverlay .row { flex-direction: row; width: min(100%, 640px); }
+  body.compact.low #winnerOverlay .row .btn { flex: 1 1 0; width: auto; }
+  body.compact.low #stats { display: none; }
+  body.compact.low #toolbar { flex-wrap: nowrap; padding-bottom: calc(8px + env(safe-area-inset-bottom)); padding-top: 4px; }
+  body.compact.low #spinBtn { order: 0; flex: 1 1 auto; height: 44px; }
+  body.compact.low #stageBody { flex-direction: row; }
+  body.compact.low #groupBoard, body.compact.low.mode-groups #groupBoard { height: auto; width: 0; transition: width .55s var(--ease); }
+  body.compact.low.mode-groups #groupBoard { width: 48%; }
+  @media (hover: none) { .btn:hover, .icon:hover { transform: none; box-shadow: none; } .btn.primary:hover { box-shadow: 0 6px 18px var(--glow), inset 0 1px 0 rgba(255,255,255,.45); } }
+  #updPill { position: fixed; left: 18px; bottom: 18px; z-index: 16; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px;
+             background: var(--panel); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 14px 34px rgba(0,0,0,.3); font-size: 14px; font-weight: 600;
+             transform: translateY(140%); opacity: 0; transition: transform .5s var(--spring), opacity .3s; pointer-events: none; }
+  #updPill.show { transform: none; opacity: 1; pointer-events: auto; }
+  #updPill .btn { height: 34px; padding: 0 12px; font-size: 13px; }
+  #updPill .icon { width: 34px; height: 34px; }
+  body.compact #updPill { left: 12px; right: 12px; bottom: calc(140px + env(safe-area-inset-bottom)); }
+  body.compact #updPill span { flex: 1; }
+</style>
+</head>
+<body class="intro">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="M15 5l4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-checks" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5"/><path d="M22 10l-7.5 7.5L13 16"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a1.4 1.4 0 0 1 3 3L12.4 14.6a2 2 0 0 1-.85.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="M18 2l4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="M18 14l4 4-4 4"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M3 16l4 4 4-4"/><path d="M7 20V4"/><path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/><path d="M15 14h5l-5 6h5"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M21 21H8a2 2 0 0 1-1.42-.59l-4-4a2 2 0 0 1 0-2.82l10-10a2 2 0 0 1 2.83 0l6 6a2 2 0 0 1 0 2.82L12.83 21"/><path d="M5.08 11.09l8.83 8.83"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-userx" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M17 8l5 5"/><path d="M22 8l-5 5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 4v16"/><path d="M16 4v16"/></symbol>
+  <symbol id="i-spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-userminus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11h-6"/></symbol>
+  <symbol id="i-usercheck" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11l2 2 4-4"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 32 32"><circle cx="16" cy="17" r="14.5" fill="#b7860f"/><circle cx="16" cy="17" r="13.2" fill="#f2c94c"/><path d="M16 17L11.56 6.28A11.6 11.6 0 0 1 20.44 6.28Z" fill="#e11d48"/><path d="M16 17L20.44 6.28A11.6 11.6 0 0 1 26.72 12.56Z" fill="#f59e0b"/><path d="M16 17L26.72 12.56A11.6 11.6 0 0 1 26.72 21.44Z" fill="#2563eb"/><path d="M16 17L26.72 21.44A11.6 11.6 0 0 1 20.44 27.72Z" fill="#16a34a"/><path d="M16 17L20.44 27.72A11.6 11.6 0 0 1 11.56 27.72Z" fill="#9333ea"/><path d="M16 17L11.56 27.72A11.6 11.6 0 0 1 5.28 21.44Z" fill="#ea580c"/><path d="M16 17L5.28 21.44A11.6 11.6 0 0 1 5.28 12.56Z" fill="#0d9488"/><path d="M16 17L5.28 12.56A11.6 11.6 0 0 1 11.56 6.28Z" fill="#db2777"/><circle cx="16" cy="17" r="3.2" fill="#f2c94c" stroke="#7a5200" stroke-width="1"/><path d="M12.6 0.8h6.8L16 8.2z" fill="#dc2626" stroke="#7f1d1d" stroke-width=".8" stroke-linejoin="round"/></symbol>
+</svg>
+<div id="stage">
+  <div id="topbar">
+    <div class="tb-left">
+      <div id="className"></div>
+      <div id="stats"></div>
+    </div>
+    <div class="seg group-only" id="groupCfg">
+      <span class="seg-label">Group size</span>
+      <div class="gcfg">
+        <select id="gBy" title="How to size the groups"><option value="count">Number of groups</option><option value="size">Students per group</option></select>
+        <div class="stepper"><button class="icon" id="gMinus" title="Fewer"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button><input type="number" id="gNum" min="1" max="50" value="4"><button class="icon" id="gPlus" title="More"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
+        <span id="gNumLabel" class="hint">groups</span>
+      </div>
+    </div>
+    <button class="icon compact-only" id="menuBtn" title="Students, history and settings"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></button>
+    <div class="seg pick-only" id="afterSeg" role="group" aria-label="After a student is chosen">
+      <span class="seg-label">After a student is chosen</span>
+      <div class="seg-btns">
+        <span class="seg-thumb"></span>
+        <button data-after="remove" title="Everyone gets a turn before anyone is chosen again"><svg class="i" aria-hidden="true"><use href="#i-userminus"/></svg>Remove from wheel</button>
+        <button data-after="keep" title="Students can be chosen again"><svg class="i" aria-hidden="true"><use href="#i-usercheck"/></svg>Keep on wheel</button>
+      </div>
+    </div>
+  </div>
+  <div id="stageBody">
+    <div id="wheelWrap">
+      <canvas id="wheel" title="Click the wheel or press Space to spin"></canvas>
+    </div>
+    <div id="groupBoard">
+      <div class="gb-inner">
+        <div class="gb-head">
+          <div><div class="gb-title">Groups</div><div id="gbInfo" class="hint"></div></div>
+<button class="btn" id="restartBtn" title="Take everyone out of their groups"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg>Start over</button>
+          <button class="btn" id="gbCopy" title="Copy the groups as text"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
+        </div>
+        <div class="gb-track"><div id="gbBar"></div></div>
+        <div id="gbCards"></div>
+      </div>
+    </div>
+  </div>
+  <div id="toolbar">
+    <label class="pickBox pick-only" style="--i:0">Choose
+      <select id="pickCount" title="How many students to choose per spin"></select>
+    </label>
+    <button class="btn primary" id="spinBtn" style="--i:1"><svg class="i" aria-hidden="true"><use href="#i-spin"/></svg><span>Spin</span></button>
+    <button class="btn group-only" id="autoBtn" style="--i:2" title="Keep spinning until everyone is in a group"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span class="long">Place all with spins</span><span class="short">Auto place</span></button>
+    <button class="btn group-only" id="instantBtn" style="--i:2" title="Put everyone left into groups right away"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg><span class="long">Place everyone now</span><span class="short">Place now</span></button>
+    <button class="btn" id="timerBtn" style="--i:3" title="Countdown timer (T)"><svg class="i" aria-hidden="true"><use href="#i-timer"/></svg>Timer</button>
+    <button class="btn" id="projBtn" style="--i:4" title="Hide the side panel and fill the screen (F)"><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg><span class="long">Full screen</span><span class="short">Full</span></button>
+  </div>
+</div>
+
+<div id="scrim"></div>
+<aside>
+ <div class="aside-inner">
+  <div class="sheet-handle compact-only" id="sheetHandle"><span></span><button class="icon" id="sheetClose" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="side-head">
+    <div class="brand"><h1><svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg>Name Wheel</h1><span class="pill">Works offline</span></div>
+    <div class="seg seg-wide" id="modeSeg" role="group" aria-label="Mode">
+      <div class="seg-btns">
+        <span class="seg-thumb"></span>
+        <button data-mode="pick" title="Spin to choose students"><svg class="i" aria-hidden="true"><use href="#i-spin"/></svg><span class="long">Pick students</span><span class="short">Pick</span></button>
+        <button data-mode="groups" title="Spin to put every student into a group (G)"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span class="long">Make groups</span><span class="short">Groups</span></button>
+        <button data-mode="custom" title="Several wheels, each with its own list"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span class="long">Custom wheels</span><span class="short">Custom</span></button>
+      </div>
+    </div>
+    <div class="classRow">
+      <select id="classSelect" title="Switch class"></select>
+      <button class="icon" id="addClassBtn" title="Add a class"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <button class="icon" id="renameClassBtn" title="Rename this class"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button>
+      <button class="icon" id="delClassBtn" title="Delete this class"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab custom-only" data-tab="wheelsPanel"><svg class="i" aria-hidden="true"><use href="#i-spin"/></svg>Wheels</button>
+    <button class="tab active" data-tab="rosterPanel"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Students</button>
+    <button class="tab" data-tab="historyPanel"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg>History</button>
+    <button class="tab" data-tab="settingsPanel"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg>Settings</button>
+    <span id="tabInk"></span>
+  </div>
+
+  <div class="panel" id="wheelsPanel">
+    <div class="countRow"><span class="label">Your wheels</span><span id="wheelCountLbl"></span></div>
+    <div id="wheelCards"></div>
+    <div class="grid2">
+      <button class="btn" id="addWheelBtn"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a wheel</button>
+      <select id="presetSel" title="Add a ready-made wheel">
+        <option value="">Ready-made wheel…</option>
+        <option value="colors">Colors</option><option value="num6">Numbers 1–6</option><option value="num10">Numbers 1–10</option>
+        <option value="yesno">Yes or no</option><option value="coin">Heads or tails</option><option value="letters">Letters A–Z</option>
+        <option value="days">School days</option><option value="rps">Rock, paper, scissors</option>
+      </select>
+    </div>
+    <div class="hint">All the wheels spin together and each one lands on one of its own items. Up to 6 wheels, with as many or as few items as you like.</div>
+  </div>
+
+  <div class="panel active" id="rosterPanel">
+    <div class="label">Add students</div>
+    <textarea id="addNames" rows="3" placeholder="Type or paste names, one per line. You can also paste a column from Excel or Google Sheets."></textarea>
+    <button class="btn primary" id="addBtn"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add students</button>
+    <div class="divider"></div>
+    <div class="countRow"><span id="rosterCount"></span><span class="legend"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Present</span></div>
+    <div id="roster"></div>
+    <div class="grid2">
+      <button class="btn" id="resetRoundBtn" title="Return every student who has had a turn to the wheel"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg>Put everyone back</button>
+      <button class="btn" id="allHereBtn" title="Mark every student present"><svg class="i" aria-hidden="true"><use href="#i-checks"/></svg>Mark all present</button>
+      <button class="btn" id="editTextBtn" title="Edit the whole list as plain text"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg>Edit as text</button>
+      <button class="btn" id="shuffleBtn" title="Randomize the order on the wheel"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg>Shuffle order</button>
+      <button class="btn" id="sortBtn" title="Sort students alphabetically"><svg class="i" aria-hidden="true"><use href="#i-sort"/></svg>Sort A–Z</button>
+      <button class="btn danger" id="clearBtn" title="Remove every student from this class"><svg class="i" aria-hidden="true"><use href="#i-eraser"/></svg>Remove all</button>
+    </div>
+    <button class="btn" id="importBtn" title="Add students from a spreadsheet saved as CSV, or a text file"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Import students from a file</button>
+    <div class="hint">Uncheck a student to mark them absent today. They stay on your class list but won't be chosen. Double-click a name to change it.</div>
+  </div>
+
+  <div class="panel" id="historyPanel">
+    <div class="label">Selection history</div>
+    <label class="setting"><span>Show this class only</span><input type="checkbox" class="switch" id="histThisClass" checked></label>
+    <div class="grid2">
+      <button class="btn" id="exportHistBtn" title="Download the history as a spreadsheet you can open in Excel"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Excel</button>
+      <button class="btn danger" id="clearHistBtn"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Clear history</button>
+    </div>
+    <div id="historyList"></div>
+  </div>
+
+  <div class="panel" id="settingsPanel">
+    <div class="label">Choosing students</div>
+    <label class="setting stack"><span>After a student is chosen<small>The highlighted choice on the result screen. You can still pick the other one each time.</small></span>
+      <select id="sAfter"><option value="remove">Remove from wheel</option><option value="keep">Keep on wheel</option></select></label>
+    <label class="setting"><span>Never choose the same student twice in a row<small>Applies when students are kept on the wheel</small></span><input type="checkbox" class="switch" id="sNoRepeat"></label>
+    <label class="setting"><span>Hide names on the wheel<small>Names appear only when a student is chosen</small></span><input type="checkbox" class="switch" id="sMystery"></label>
+    <div class="divider"></div>
+    <div class="label">Spin</div>
+    <label class="setting"><span>Spin duration<small id="sSpinVal"></small></span><input type="range" id="sSpin" min="3" max="12" step="1"></label>
+    <label class="setting"><span>Confetti celebration</span><input type="checkbox" class="switch" id="sConfetti"></label>
+    <div class="divider"></div>
+    <div class="label">Sound</div>
+    <label class="setting"><span>Sound effects</span><input type="checkbox" class="switch" id="sSound"></label>
+    <label class="setting"><span>Volume</span><input type="range" id="sVolume" min="0.05" max="1" step="0.05"></label>
+    <label class="setting"><span>Applause after each pick</span><input type="checkbox" class="switch" id="sApplause"></label>
+    <label class="setting"><span>Button sounds<small>Soft clicks for switches, tabs and lists</small></span><input type="checkbox" class="switch" id="sUiSounds"></label>
+    <button class="btn" id="testSoundBtn"><svg class="i" aria-hidden="true"><use href="#i-volume"/></svg>Play a sample</button>
+    <div class="divider"></div>
+    <div class="label">Timer</div>
+    <label class="setting"><span>Timer length</span>
+      <select id="sTimerLen">
+        <option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option>
+        <option value="60">1 minute</option><option value="90">1.5 minutes</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option>
+      </select></label>
+    <label class="setting"><span>Start the timer after each student is chosen<small>Useful for think time or presentations</small></span><input type="checkbox" class="switch" id="sAutoTimer"></label>
+    <div class="divider"></div>
+    <div class="label">Appearance</div>
+    <label class="setting"><span>Theme</span>
+      <select id="sTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+    <label class="setting"><span>Wheel colors</span>
+      <select id="sPalette">
+        <option value="classic">Classic</option><option value="colorblind">Colorblind-friendly</option>
+        <option value="contrast">High contrast</option><option value="pastel">Pastel</option><option value="ocean">Ocean</option>
+      </select></label>
+    <div class="divider"></div>
+    <div class="label">Updates</div>
+    <label class="setting"><span>Update automatically when online<small id="verLine"></small></span><input type="checkbox" class="switch" id="sAutoUpdate"></label>
+    <button class="btn" id="checkUpdBtn"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg>Check for updates</button>
+    <div class="divider"></div>
+    <div class="label">Saving</div>
+    <div class="hint">Every change is saved automatically on this computer. Nothing is uploaded, so student names never leave this device.</div>
+    <button class="btn primary" id="saveFileBtn" title="Ctrl+S"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save classes into this file</button>
+    <div class="hint" id="saveStatus">Stores your classes inside the Name Wheel file itself, so they travel with it: copy it to a flash drive, email it, or open it on another computer and your classes are there.</div>
+    <button class="btn danger" id="wipeBtn"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Delete all data</button>
+    <div class="divider"></div>
+    <div class="label">Keyboard shortcuts</div>
+    <div class="keys">
+      <span><span class="kbd">Space</span></span><span>Spin, or confirm the highlighted choice</span>
+      <span><span class="kbd">R</span></span><span>Remove the chosen student from the wheel</span>
+      <span><span class="kbd">K</span></span><span>Keep the chosen student on the wheel</span>
+      <span><span class="kbd">A</span></span><span>Mark the chosen student absent and spin again</span>
+      <span><span class="kbd">G</span></span><span>Switch between Pick students and Make groups</span>
+      <span><span class="kbd">T</span></span><span>Timer</span>
+      <span><span class="kbd">F</span></span><span>Full screen</span>
+      <span><span class="kbd">Ctrl+S</span></span><span>Save classes into this file</span>
+      <span><span class="kbd">Esc</span></span><span>Close a window or exit full screen</span>
+    </div>
+  </div>
+ </div>
+</aside>
+
+<div class="overlay" id="winnerOverlay">
+  <div id="rays"></div><div id="spot"></div>
+  <div id="winnerKicker">Chosen</div>
+  <div id="winnerNames"></div>
+  <div id="winnerSub"></div>
+  <div class="row stagger" style="--base:600ms">
+    <button class="btn big primary custom-only" id="againBtn" style="--i:0" title="Space"><svg class="i" aria-hidden="true"><use href="#i-spin"/></svg>Spin again</button>
+    <button class="btn big custom-only" id="doneBtn" style="--i:1" title="Esc"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Done</button>
+    <button class="btn big pick-only" id="removeBtn" style="--i:0" title="R"><svg class="i" aria-hidden="true"><use href="#i-userminus"/></svg>Remove from wheel</button>
+    <button class="btn big pick-only" id="keepBtn" style="--i:1" title="K"><svg class="i" aria-hidden="true"><use href="#i-usercheck"/></svg>Keep on wheel</button>
+  </div>
+  <div class="row stagger" style="--base:740ms">
+    <button class="btn pick-only" id="notHereBtn" style="--i:0" title="A"><svg class="i" aria-hidden="true"><use href="#i-userx"/></svg>Absent, choose again</button>
+    <button class="btn" id="winTimerBtn" style="--i:1" title="T"><svg class="i" aria-hidden="true"><use href="#i-timer"/></svg>Start timer</button>
+  </div>
+  <div class="hint" id="winHint"></div>
+</div>
+
+
+<div class="overlay" id="timerOverlay">
+  <div class="ring">
+    <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="54"/><circle class="prog" id="timerProg" cx="60" cy="60" r="54"/></svg>
+    <div id="timerDigits">1:00</div>
+  </div>
+  <div class="row" id="timerPresets"></div>
+  <div class="row">
+    <button class="btn" id="tMinus"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg>15 sec</button>
+    <button class="btn primary" id="tStart" style="height:50px;font-size:17px;padding:0 30px;min-width:150px">Start</button>
+    <button class="btn" id="tPlus"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>15 sec</button>
+    <button class="btn" id="tReset"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg>Reset</button>
+    <button class="btn" id="tClose"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Close</button>
+  </div>
+  <div class="hint">Closing this window keeps the timer running at the top of the screen.</div>
+</div>
+<div id="timerPill" title="Open timer"></div>
+<div id="updPill" role="status"><span id="updText">Update ready</span><button class="btn primary" id="updRestart"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg>Restart now</button><button class="icon" id="updLater" title="Later: it will update next time you open Name Wheel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+
+<div class="overlay" id="askOverlay">
+  <div class="card">
+    <h2 id="askTitle"></h2>
+    <div class="hint" id="askMsg"></div>
+    <input type="text" id="askInput">
+    <textarea id="askArea" rows="14"></textarea>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" id="askCancel">Cancel</button>
+      <button class="btn primary" id="askOk">OK</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileCsv" accept=".csv,.txt,text/csv,text/plain" hidden>
+<canvas id="confetti"></canvas>
+<div id="toast"></div>
+
+<script>
+'use strict';
+// Snapshot of this page as loaded, used to write a copy of the app with the classes stored inside it.
+const PAGE_SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ======================================================================
+   Physics: wheel radius = 1, seconds, wheel inertia = 1. Positive = clockwise.
+   A spring-loaded flapper hangs over the top; pegs on the rim knock it aside.
+   ====================================================================== */
+const TAU = Math.PI * 2;
+const wrapPi = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+function makePhysics(n) {
+  const s = TAU / Math.max(1, n), Rp = 0.915;
+  const pegR = Math.min(0.024, s * Rp * 0.2), tipR = 0.01, L = 0.165;
+  return { n: Math.max(1, n), s, Rp, pegR, L, pr0: (pegR + tipR) / Rp, phiClear: 0.62, phiMax: 1.15,
+    If: 7e-5, kf: 0.5, cf: 0.0014, kc: 900, cc: 0.04, mu: 0.7, visc: 1, dt: 1 / 2000 };
+}
+function step(P, st) {
+  const { s, Rp, L, pr0, phiClear, If, kf, cf, kc, cc, dt } = P;
+  const cosph = Math.cos(st.ph), lever = L * cosph / Rp;
+  const t = L * Math.sin(st.ph) / Rp, tdot = lever * st.pw;
+  const lift = Math.max(0, 1 - (st.ph / phiClear) ** 2), pr = pr0 * Math.sqrt(lift);
+  let wheelForce = 0, flapTorque = 0, contact = false, impact = 0;
+  if (pr > 0) {
+    const base = Math.round((-Math.PI / 2 - st.th) / s);
+    for (let j = base - 1; j <= base + 1; j++) {
+      const d = wrapPi(st.th + j * s + Math.PI / 2), g = d - t, o = pr - Math.abs(g);
+      if (o > 0) {
+        const dir = -Math.sign(g) || 1, vApp = (st.w - tdot) * dir;
+        let F = kc * o + cc * vApp; if (F < 0) F = 0;
+        flapTorque += F * dir * lever; wheelForce -= F * dir; contact = true; impact = Math.max(impact, vApp);
+      }
+    }
+  }
+  st.pw += ((-kf * st.ph - cf * st.pw + flapTorque) / If) * dt; st.ph += st.pw * dt;
+  if (st.ph > P.phiMax) { st.ph = P.phiMax; if (st.pw > 0) st.pw *= -0.35; }
+  if (st.ph < -P.phiMax) { st.ph = -P.phiMax; if (st.pw < 0) st.pw *= -0.35; }
+  const aw = wheelForce - P.visc * st.w, fr = P.mu;
+  if (Math.abs(st.w) > 1e-4) {
+    const nw = st.w + (aw - Math.sign(st.w) * fr) * dt;
+    st.w = (Math.sign(nw) !== Math.sign(st.w) && Math.abs(wheelForce) < fr) ? 0 : nw;
+  } else if (Math.abs(aw) > fr) st.w += (aw - Math.sign(aw) * fr) * dt; else st.w = 0;
+  st.th += st.w * dt;
+  return { contact, impact };
+}
+const isAtRest = st => Math.abs(st.w) < 1e-4 && Math.abs(st.pw) < 0.03;
+function resultIndex(P, st) {
+  const t = P.L * Math.sin(st.ph) / P.Rp;
+  return Math.floor((((-Math.PI / 2 + t - st.th) % TAU) + TAU) % TAU / P.s) % P.n;
+}
+function tuneSpin(P, T, turns) {
+  const mu = P.mu, target = turns * TAU;
+  const dist = b => { const w0 = mu / b * (Math.exp(b * T) - 1); return { w0, th: (w0 - mu * T) / b }; };
+  let lo = 0.02, hi = 4;
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (dist(m).th > target) hi = m; else lo = m; }
+  P.visc = (lo + hi) / 2; return dist(P.visc).w0;
+}
+const MAX_STEPS = 45 * 2000;
+function simulate(P, st0) {
+  const st = { ...st0 }; let rest = 0;
+  for (let k = 0; k < MAX_STEPS; k++) { step(P, st); if (isAtRest(st)) { rest += P.dt; if (rest > 0.2) break; } else rest = 0; }
+  return resultIndex(P, st);
+}
+
+/* ======================================================================
+   Data
+   ====================================================================== */
+const STORE_KEY = 'nameWheel.v1';
+const PALETTES = {
+  classic:    ['#e11d48','#f59e0b','#16a34a','#2563eb','#9333ea','#db2777','#0d9488','#ea580c','#4f46e5','#65a30d'],
+  colorblind: ['#E69F00','#56B4E9','#009E73','#F0E442','#0072B2','#D55E00','#CC79A7','#999999'],
+  contrast:   ['#000000','#FFD400','#0033CC','#FFFFFF'],
+  pastel:     ['#fca5a5','#fdba74','#fde68a','#86efac','#93c5fd','#c4b5fd','#f9a8d4','#99f6e4'],
+  ocean:      ['#0c4a6e','#0369a1','#0ea5e9','#38bdf8','#0891b2','#155e75']
+};
+const DEFAULT_SETTINGS = { afterPick: 'remove', noRepeat: true, mystery: false, spinSeconds: 6, sound: true, volume: 0.7,
+  applause: true, uiSounds: true, confetti: true, autoUpdate: true, timerSeconds: 60, autoTimer: false, theme: 'dark', palette: 'classic', pickCount: 1, mode: 'pick' };
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const newStudent = name => ({ id: uid(), name, absent: false });
+const newClass = (name, names = []) => ({ id: uid(), name, students: names.map(newStudent), picked: [], last: [] });
+
+let state;
+function freshState() { const c = newClass('My Class'); return { v: 2, classes: [c], activeId: c.id, history: [], settings: { ...DEFAULT_SETTINGS }, updatedAt: 0 }; }
+function normalize(s) {
+  if (!s || !Array.isArray(s.classes) || !s.classes.length) return null;
+  const old = s.settings || {};
+  s.settings = { ...DEFAULT_SETTINGS, ...old };
+  if (old.afterPick === undefined && old.removeAfter === false) s.settings.afterPick = 'keep';
+  delete s.settings.removeAfter;
+  if (s.settings.spinSeconds < 3) s.settings.spinSeconds = 3;
+  s.settings.pickCount = Math.max(1, Math.min(6, s.settings.pickCount | 0 || 1));
+  if (!['groups', 'custom'].includes(s.settings.mode)) s.settings.mode = 'pick';
+  s.history = Array.isArray(s.history) ? s.history : [];
+  s.classes.forEach(c => { c.students = c.students || []; c.picked = c.picked || []; c.last = c.last || []; });
+  if (!s.classes.find(c => c.id === s.activeId)) s.activeId = s.classes[0].id;
+  s.updatedAt = s.updatedAt || 0; s.v = 2;
+  return s;
+}
+function load() {
+  let local = null, embedded = null;
+  try { local = normalize(JSON.parse(localStorage.getItem(STORE_KEY) || 'null')); } catch (e) {}
+  try { embedded = normalize(JSON.parse(document.getElementById('savedData').textContent || 'null')); } catch (e) {}
+  if (embedded && (!local || embedded.updatedAt > local.updatedAt)) { state = embedded; persistLocal(); return 'file'; }
+  if (local) { state = local; return 'local'; }
+  state = freshState(); return 'new';
+}
+function persistLocal() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+function save() { state.updatedAt = Date.now(); persistLocal(); scheduleFileSave(); }
+
+const S = () => state.settings;
+const cls = () => state.classes.find(c => c.id === state.activeId);
+const present = c => c.students.filter(s => !s.absent);
+const pool = (c = cls()) => {
+  if (state.settings.mode === 'groups') { const done = new Set(((c.groupRun && c.groupRun.groups) || []).flat()); return c.students.filter(s => !s.absent && !done.has(s.id)); }
+  return c.students.filter(s => !s.absent && !c.picked.includes(s.id));
+};
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
+/* ======================================================================
+   Helpers
+   ====================================================================== */
+const $ = id => document.getElementById(id);
+const ICON = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const easeOutCubic = p => 1 - Math.pow(1 - p, 3);
+const easeInOutCubic = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const easeOutBack = p => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const easeInOutSine = p => -(Math.cos(Math.PI * p) - 1) / 2;
+function rand() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }
+function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let toastT;
+function toast(msg, kind = 'info') {
+  const t = $('toast'); t.innerHTML = ICON(kind === 'ok' ? 'check' : kind === 'warn' ? 'alert' : 'info'); t.append(msg);
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200);
+}
+function download(name, text, type = 'text/csv') {
+  const blob = new Blob([text], { type: type + ';charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const csvCell = v => /[",\n\r]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+function parseCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.map(r => r.map(c => c.trim())).filter(r => r.some(Boolean));
+}
+const safeName = s => s.replace(/[\\/:*?"<>|]+/g, '').trim() || 'class';
+function luminance(hex) { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; }
+const hexRgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const mixRgb = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const rgbStr = c => `rgb(${c.map(v => Math.round(Math.max(0, Math.min(255, v)))).join(',')})`;
+const lumRgb = c => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+function shade(c, amt) { return rgbStr(c.map(v => amt < 0 ? v * (1 + amt) : v + (255 - v) * amt)); }
+
+/* ---- dialog ---- */
+let askResolve = null;
+function ask({ title, msg = '', value = null, area = null, ok = 'OK', danger = false }) {
+  $('askTitle').textContent = title; $('askMsg').textContent = msg; $('askMsg').style.display = msg ? '' : 'none';
+  $('askInput').style.display = value === null ? 'none' : ''; $('askInput').value = value ?? '';
+  $('askArea').style.display = area === null ? 'none' : ''; $('askArea').value = area ?? '';
+  $('askOk').textContent = ok; $('askOk').className = danger ? 'btn danger' : 'btn primary';
+  $('askOverlay').classList.add('show');
+  setTimeout(() => { if (value !== null) { $('askInput').focus(); $('askInput').select(); } else if (area !== null) $('askArea').focus(); else $('askOk').focus(); }, 40);
+  return new Promise(res => { askResolve = res; });
+}
+function closeAsk(result) { $('askOverlay').classList.remove('show'); if (askResolve) { const r = askResolve; askResolve = null; r(result); } }
+$('askOk').onclick = () => closeAsk($('askInput').style.display !== 'none' ? $('askInput').value : $('askArea').style.display !== 'none' ? $('askArea').value : true);
+$('askCancel').onclick = () => closeAsk(null);
+$('askInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('askOk').click(); } });
+
+/* ======================================================================
+   Sound engine. Every sound is synthesized: no audio files.
+   Each function takes a bus (live or offline) and a start time.
+   ====================================================================== */
+function makeNoise(c, secs) {
+  const b = c.createBuffer(1, Math.floor(c.sampleRate * secs), c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+function makePink(c, secs) {
+  const b = c.createBuffer(1, Math.floor(c.sampleRate * secs), c.sampleRate), d = b.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  for (let i = 0; i < d.length; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852;
+    b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+    d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
+  }
+  return b;
+}
+function makeImpulse(c, secs, decay) {
+  const len = Math.floor(c.sampleRate * secs), b = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = b.getChannelData(ch);
+    for (let i = 0; i < len; i++) { const t = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay) * (i < c.sampleRate * 0.006 ? i / (c.sampleRate * 0.006) : 1); }
+  }
+  return b;
+}
+function makeBus(c) {
+  const master = c.createGain(); master.gain.value = 0.6;
+  const comp = c.createDynamicsCompressor();
+  comp.threshold.value = -18; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.18;
+  const limit = c.createDynamicsCompressor();
+  limit.threshold.value = -3; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.0005; limit.release.value = 0.06;
+  const verb = c.createConvolver(); verb.buffer = makeImpulse(c, 1.5, 3.2);
+  const wet = c.createGain(); wet.gain.value = 0.9;
+  master.connect(comp); comp.connect(limit); limit.connect(c.destination);
+  wet.connect(verb); verb.connect(master);
+  return { c, master, wet, noise: makeNoise(c, 2), pink: makePink(c, 2) };
+}
+const SFX = (() => {
+  function out(B, node, pan, send) {
+    let n = node;
+    if (pan && B.c.createStereoPanner) { const p = B.c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); n.connect(p); n = p; }
+    n.connect(B.master);
+    if (send > 0) { const g = B.c.createGain(); g.gain.value = send; n.connect(g); g.connect(B.wet); }
+  }
+  function env(p, t, peak, a, d, hold) {
+    p.setValueAtTime(0, t); p.linearRampToValueAtTime(peak, t + a);
+    if (hold) p.setValueAtTime(peak, t + a + hold);
+    p.exponentialRampToValueAtTime(0.00008, t + a + hold + d); p.setValueAtTime(0, t + a + hold + d + 0.002);
+  }
+  function osc(B, t, o) {
+    const { type = 'sine', f, f1, peak, a = 0.002, d, hold = 0, pan = 0, send = 0.12, detune = 0, filter } = o;
+    const c = B.c, x = c.createOscillator(), g = c.createGain(), end = t + a + hold + d;
+    x.type = type; x.frequency.setValueAtTime(f, t); if (f1 && f1 !== f) x.frequency.exponentialRampToValueAtTime(f1, end); x.detune.value = detune;
+    env(g.gain, t, peak, a, d, hold); x.connect(g); let last = g;
+    if (filter) {
+      const fl = c.createBiquadFilter(); fl.type = filter.type || 'lowpass'; fl.Q.value = filter.q || 0.7;
+      fl.frequency.setValueAtTime(filter.f, t); if (filter.f1) fl.frequency.exponentialRampToValueAtTime(filter.f1, t + (filter.at || (a + hold + d)));
+      g.connect(fl); last = fl;
+    }
+    out(B, last, pan, send); x.start(t); x.stop(end + 0.03);
+  }
+  function noise(B, t, o) {
+    const { type = 'bandpass', f, f1, q = 1, peak, a = 0.001, d, hold = 0, pan = 0, send = 0.12, pink = false } = o;
+    const c = B.c, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(), len = a + hold + d;
+    s.buffer = pink ? B.pink : B.noise; fl.type = type; fl.Q.value = q;
+    fl.frequency.setValueAtTime(f, t); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + len);
+    env(g.gain, t, peak, a, d, hold); s.connect(fl); fl.connect(g); out(B, g, pan, send);
+    s.start(t, Math.random() * Math.max(0, s.buffer.duration - len - 0.05), len + 0.03);
+  }
+  function bell(B, t, f, peak, d = 1.6, pan = 0, send = 0.3) {
+    [[1, 1, 1], [2, 0.45, 0.75], [2.42, 0.3, 0.55], [3.0, 0.2, 0.45], [4.16, 0.12, 0.3], [5.43, 0.08, 0.2]]
+      .forEach(([m, g, dm]) => osc(B, t, { f: f * m, peak: peak * g, a: 0.0015, d: d * dm, pan, send }));
+    noise(B, t, { type: 'highpass', f: 5000, q: 0.7, peak: peak * 0.35, d: 0.015, pan, send: send * 0.5 });
+  }
+  function marimba(B, t, f, peak, pan = 0) {
+    osc(B, t, { f, peak, a: 0.002, d: 0.45, pan, send: 0.16 });
+    osc(B, t, { f: f * 3.93, peak: peak * 0.16, a: 0.001, d: 0.09, pan, send: 0.1 });
+    osc(B, t, { f: f * 9.2, peak: peak * 0.05, a: 0.001, d: 0.03, pan, send: 0 });
+    noise(B, t, { type: 'bandpass', f: f * 2, q: 2, peak: peak * 0.25, d: 0.02, pan, send: 0.05 });
+  }
+  return {
+    // A peg striking the plastic flapper: sharp transient + short resonances + a woody knock.
+    clack(B, t, I = 1) {
+      const pan = (Math.random() - 0.5) * 0.16, j = () => 0.96 + Math.random() * 0.08;
+      noise(B, t, { type: 'highpass', f: 3800, q: 0.7, peak: 0.5 * I, d: 0.005, pan, send: 0.05 });
+      osc(B, t, { f: 1850 * j(), peak: 0.3 * I, a: 0.0008, d: 0.045, pan, send: 0.06 });
+      osc(B, t, { f: 3150 * j(), peak: 0.17 * I, a: 0.0008, d: 0.03, pan, send: 0.05 });
+      osc(B, t, { f: 4720 * j(), peak: 0.09 * I, a: 0.0008, d: 0.018, pan, send: 0.04 });
+      osc(B, t, { type: 'triangle', f: 330 * j(), f1: 150, peak: 0.26 * I, a: 0.001, d: 0.05, pan, send: 0.05 });
+    },
+    // The flapper snapping back after slipping off a peg.
+    flick(B, t, I = 1) {
+      noise(B, t, { type: 'bandpass', f: 1500, q: 2, peak: 0.42 * I, a: 0.001, d: 0.025, send: 0.06 });
+      osc(B, t, { type: 'triangle', f: 640, f1: 300, peak: 0.2 * I, a: 0.001, d: 0.035, send: 0.05 });
+    },
+    // A single bright ding when one of several wheels stops.
+    ding(B, t, pitch = 1) { bell(B, t, 1318.5 * pitch, 0.12, 1.0, 0, 0.25); },
+    // Pulling the wheel back before the throw: ratchet clicks over a low creak.
+    windup(B, t, dur = 0.32) {
+      for (let k = 0; k < 4; k++) {
+        const tt = t + dur * (1 - Math.pow(1 - (k + 0.5) / 4, 1.6));
+        noise(B, tt, { type: 'highpass', f: 2600, q: 0.8, peak: 0.18, d: 0.012, send: 0.05 });
+        osc(B, tt, { f: 950 + k * 40, peak: 0.08, a: 0.001, d: 0.025, send: 0.05 });
+      }
+      osc(B, t, { type: 'sawtooth', f: 62, f1: 84, peak: 0.05, a: 0.05, hold: dur - 0.1, d: 0.12, send: 0.08, filter: { type: 'bandpass', f: 480, q: 3 } });
+    },
+    // Releasing the wheel: an airy whoosh and a deep push.
+    launch(B, t) {
+      noise(B, t, { type: 'bandpass', f: 320, f1: 2400, q: 1.1, peak: 0.34, a: 0.05, d: 0.55, send: 0.18 });
+      noise(B, t, { type: 'lowpass', f: 1200, f1: 260, q: 0.7, peak: 0.22, a: 0.02, d: 0.6, send: 0.1, pink: true });
+      osc(B, t, { f: 90, f1: 42, peak: 0.42, a: 0.004, d: 0.3, send: 0.05 });
+      osc(B, t, { type: 'triangle', f: 170, f1: 60, peak: 0.12, a: 0.003, d: 0.2, send: 0.05 });
+    },
+    // Air and bearing noise that follows the wheel speed.
+    rumble(B, t) {
+      const c = B.c, s = c.createBufferSource(); s.buffer = B.pink; s.loop = true;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.9; lp.frequency.setValueAtTime(200, t);
+      const bp = c.createBiquadFilter(); bp.type = 'peaking'; bp.frequency.value = 140; bp.gain.value = 6; bp.Q.value = 1.2;
+      const g = c.createGain(); g.gain.setValueAtTime(0, t);
+      s.connect(lp); lp.connect(bp); bp.connect(g); out(B, g, 0, 0.08); s.start(t);
+      return {
+        set(w, at) { const a = Math.abs(w); g.gain.setTargetAtTime(Math.min(0.2, 0.006 + 0.0042 * a), at, 0.06); lp.frequency.setTargetAtTime(160 + 32 * a, at, 0.06); },
+        stop(at) { g.gain.cancelScheduledValues(at); g.gain.setTargetAtTime(0, at, 0.12); s.stop(at + 1); }
+      };
+    },
+    // Game-show win: two bright dings, a swelling chord and sparkles.
+    win(B, t) {
+      bell(B, t, 1567.98, 0.3, 1.6, -0.15, 0.32);
+      bell(B, t + 0.14, 2093.0, 0.28, 1.9, 0.15, 0.32);
+      const t2 = t + 0.3;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        [-7, 7].forEach(dt => osc(B, t2, { type: 'sawtooth', f, detune: dt, peak: 0.045, a: 0.08, hold: 0.25, d: 1.1, pan: (i - 1.5) * 0.2, send: 0.35,
+          filter: { type: 'lowpass', f: 600, f1: 4200, at: 0.3, q: 0.8 } }));
+      });
+      osc(B, t2, { type: 'triangle', f: 261.63, peak: 0.12, a: 0.06, hold: 0.25, d: 1.1, send: 0.25 });
+      for (let k = 0; k < 16; k++) {
+        const f = 2400 + Math.random() * 3800;
+        osc(B, t2 + Math.random() * 0.9, { f, peak: 0.035 + Math.random() * 0.03, a: 0.002, d: 0.22, pan: (Math.random() - 0.5) * 1.4, send: 0.5 });
+      }
+    },
+    // A short burst of applause from many hands.
+    applause(B, t, dur = 1.9) {
+      noise(B, t, { type: 'bandpass', f: 1700, q: 0.45, peak: 0.22, a: 0.22, hold: dur - 0.9, d: 0.7, send: 0.3, pink: true });
+      for (let k = 0; k < 110; k++) {
+        const u = Math.pow(Math.random(), 0.85), tt = t + u * dur * 0.9, fade = 1 - u * 0.65;
+        noise(B, tt, { type: 'bandpass', f: 800 + Math.random() * 1700, q: 1 + Math.random() * 1.5, peak: (0.22 + Math.random() * 0.48) * fade,
+          a: 0.0008, d: 0.01 + Math.random() * 0.022, pan: (Math.random() - 0.5) * 1.3, send: 0.28 });
+      }
+    },
+    remove(B, t) {
+      noise(B, t, { type: 'bandpass', f: 2600, f1: 260, q: 1.6, peak: 0.24, a: 0.02, d: 0.38, send: 0.2 });
+      osc(B, t, { f: 760, f1: 170, peak: 0.13, a: 0.01, d: 0.32, send: 0.15 });
+      osc(B, t + 0.3, { f: 150, f1: 85, peak: 0.24, a: 0.003, d: 0.14, send: 0.08 });
+    },
+    keep(B, t) { marimba(B, t, 783.99, 0.3, -0.1); marimba(B, t + 0.11, 1046.5, 0.3, 0.1); },
+    absent(B, t) { marimba(B, t, 659.25, 0.26, 0.1); marimba(B, t + 0.15, 440, 0.28, -0.1); },
+    tap(B, t) {
+      osc(B, t, { f: 2100, f1: 1700, peak: 0.17, a: 0.0008, d: 0.03, send: 0.02 });
+      noise(B, t, { type: 'highpass', f: 5000, peak: 0.12, d: 0.004, send: 0 });
+    },
+    toggle(B, t, on) { osc(B, t, { f: on ? 880 : 1320, f1: on ? 1320 : 880, peak: 0.14, a: 0.002, d: 0.08, send: 0.05 }); },
+    pop(B, t) { osc(B, t, { f: 380, f1: 950, peak: 0.16, a: 0.002, d: 0.08, send: 0.08 }); noise(B, t, { type: 'highpass', f: 4000, peak: 0.04, d: 0.005, send: 0 }); },
+    bonk(B, t) { osc(B, t, { type: 'triangle', f: 250, f1: 170, peak: 0.2, a: 0.003, d: 0.16, send: 0.08 }); osc(B, t, { f: 125, peak: 0.12, a: 0.003, d: 0.12, send: 0.04 }); },
+    // Woodblock tick-tock for the last seconds of the timer.
+    tick(B, t, hi) {
+      noise(B, t, { type: 'bandpass', f: hi ? 2700 : 2000, q: 9, peak: 0.7, d: 0.05, send: 0.1 });
+      osc(B, t, { f: hi ? 1250 : 940, peak: 0.18, a: 0.001, d: 0.04, send: 0.08 });
+    },
+    timerDone(B, t) {
+      for (let r = 0; r < 2; r++) {
+        const tt = t + r * 0.95;
+        bell(B, tt, 1046.5, 0.22, 1.2, -0.2); bell(B, tt + 0.16, 1318.5, 0.22, 1.2, 0); bell(B, tt + 0.32, 1567.98, 0.24, 1.8, 0.2);
+      }
+    },
+    // Cards riffling together, then squared on the table.
+    riffle(B, t) {
+      let tt = t;
+      for (let k = 0; k < 18; k++) {
+        noise(B, tt, { type: 'bandpass', f: 3200 + Math.random() * 1600, q: 1.4, peak: 0.13 + Math.random() * 0.1, a: 0.0008, d: 0.012, pan: -0.3 + k / 17 * 0.6, send: 0.08 });
+        tt += 0.042 - k * 0.0015;
+      }
+      noise(B, tt + 0.04, { type: 'lowpass', f: 900, q: 0.7, peak: 0.22, a: 0.001, d: 0.06, send: 0.08 });
+      return tt + 0.1;
+    },
+    deal(B, t, pan = 0) {
+      noise(B, t, { type: 'bandpass', f: 3000, f1: 1400, q: 1, peak: 0.26, a: 0.004, d: 0.05, pan, send: 0.1 });
+      noise(B, t + 0.045, { type: 'lowpass', f: 650, q: 0.7, peak: 0.2, a: 0.001, d: 0.03, pan, send: 0.05 });
+    }
+  };
+})();
+let LB = null;
+function liveBus() {
+  if (!S().sound) return null;
+  try {
+    if (!LB) LB = makeBus(new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }));
+    if (LB.c.state === 'suspended') LB.c.resume();
+    LB.master.gain.value = 0.85 * S().volume;
+    return LB;
+  } catch (e) { return null; }
+}
+function play(name, ...args) { const B = liveBus(); if (!B) return null; return SFX[name](B, B.c.currentTime + 0.005, ...args); }
+function ui(name, ...args) { if (S().uiSounds) play(name, ...args); }
+
+/* ======================================================================
+   Wheel rendering: one or more wheels drawn on a single canvas
+   ====================================================================== */
+const wheel = $('wheel'), wctx = wheel.getContext('2d');
+const MAX_WHEELS = 6, BULBS = 28;
+let CW = 400, CH = 400, dpr = 1, FR = 160;
+let slices = [];              // [{s, w, from, to, c0, c1}] shared by every wheel
+let wheelNames = [];          // students on the wheel once animations settle
+let P = makePhysics(12);
+let wheels = [];
+let busy = false, frameDt = 0, dirty = true;
+let layoutAnim = null, windRun = null, introT0 = 0, hubPulseT0 = 0, lastBulbStep = -1;
+let face = null, faceKey = '', rimSprite = null, rimKey = '', bulbOn = null, bulbOff = null;
+let spinJob = null, rumble = null, spinBus = null;
+const font = (w, px) => `${w} ${px}px "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif`;
+const cssVar = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+const markDirty = () => { dirty = true; };
+const isGroups = () => S().mode === 'groups';
+const isCustom = () => S().mode === 'custom';
+// What a wheel shows. In Pick and Groups modes every wheel shares one list; in Custom mode each wheel has its own.
+const SHARED = { get names() { return wheelNames; }, get slices() { return slices; }, get P() { return P; }, shared: true };
+const contentOf = w => (isCustom() ? w.c : SHARED);
+const listHint = () => document.body.classList.contains('compact') ? 'from the menu button at the top' : 'on the right';
+
+function newWheel(th) {
+  return { cx: 0, cy: 0, R: 0, from: null, appearT0: 0, ws: { th, w: 0, ph: 0, pw: 0 }, P: null, plan: null, spin: null,
+           hl: null, result: null, bulbMode: 'idle', bulbPhase: 0, flashT0: 0, tag: null, thFrom: th, thTo: th };
+}
+function baseTh(i) { const s = TAU / Math.max(1, wheelNames.length); return -Math.PI / 2 - s / 2 - i * s * 3; }
+function wheelCount() {
+  if (isGroups()) return 1;
+  if (isCustom()) return Math.max(1, Math.min(MAX_WHEELS, customCfg().wheels.length));
+  return Math.max(1, Math.min(S().pickCount | 0 || 1, wheelNames.length || 1, MAX_WHEELS));
+}
+// Best grid for k wheels in a w×h area: maximise the wheel radius.
+function gridFor(k, w, h) {
+  const capt = k > 1 || isCustom(), tag = isCustom() ? 0.5 : k > 1 ? 0.34 : 0;
+  let best = null;
+  for (let cols = 1; cols <= k; cols++) {
+    const rows = Math.ceil(k / cols), cw = w / cols, ch = h / rows;
+    const R = Math.max(40, Math.min((cw - 16) / 2.36, ch / (2.34 + tag)));
+    if (!best || R > best.R) best = { cols, rows, cw, ch, R };
+  }
+  const pos = [];
+  for (let i = 0; i < k; i++) {
+    const row = Math.floor(i / best.cols), inRow = Math.min(best.cols, k - row * best.cols);
+    const x0 = (w - inRow * best.cw) / 2, col = i - row * best.cols;
+    const midY = (h - best.rows * best.ch) / 2 + row * best.ch + best.ch / 2;
+    pos.push({ cx: x0 + col * best.cw + best.cw / 2, cy: midY + best.R * (capt ? (isCustom() ? -0.16 : -0.12) : 0.05), R: best.R });
+  }
+  return { R: best.R, pos };
+}
+function layoutWheels(animate = true) {
+  const k = wheelCount(), now = performance.now();
+  if (wheels.length > k) { wheels.slice(k).forEach(removeTag); wheels.length = k; }
+  while (wheels.length < k) { const w = newWheel(baseTh(wheels.length)); if (animate && !reduceMotion) w.appearT0 = now + (wheels.length ? wheels.length * 80 : 0); wheels.push(w); }
+  const g = gridFor(k, CW, CH);
+  wheels.forEach((w, i) => {
+    const t = g.pos[i];
+    if (animate && !reduceMotion && w.R > 0 && !w.appearT0 && (Math.abs(w.cx - t.cx) > 1 || Math.abs(w.cy - t.cy) > 1 || Math.abs(w.R - t.R) > 1))
+      w.from = { cx: w.cx, cy: w.cy, R: w.R, t0: now };
+    w.cx = t.cx; w.cy = t.cy; w.R = t.R; placeTag(w);
+  });
+  FR = g.R; faceKey = ''; rimKey = ''; markDirty();
+  if (isCustom()) assignCustom();
+}
+function geo(w, now) {
+  if (!w.from) return w;
+  const p = clamp01((now - w.from.t0) / 600), e = easeInOutCubic(p);
+  if (p >= 1) { w.from = null; return w; }
+  return { cx: w.from.cx + (w.cx - w.from.cx) * e, cy: w.from.cy + (w.cy - w.from.cy) * e, R: w.from.R + (w.R - w.from.R) * e };
+}
+let sizeQueued = false;
+function sizeWheel() {
+  const r = $('wheelWrap').getBoundingClientRect();
+  CW = Math.max(200, Math.floor(r.width)); CH = Math.max(200, Math.floor(r.height));
+  dpr = window.devicePixelRatio || 1;
+  wheel.style.width = CW + 'px'; wheel.style.height = CH + 'px';
+  wheel.width = Math.round(CW * dpr); wheel.height = Math.round(CH * dpr);
+  layoutWheels(false); draw();
+}
+function queueSize() { if (sizeQueued) return; sizeQueued = true; requestAnimationFrame(() => { sizeQueued = false; sizeWheel(); }); }
+function sliceColors(n, offset = 0) {
+  const pal = PALETTES[S().palette] || PALETTES.classic, out = [];
+  for (let i = 0; i < n; i++) out.push(pal[(i + offset) % pal.length]);
+  if (n > 1 && out[n - 1] === out[0]) out[n - 1] = pal.find(c => c !== out[0] && c !== out[n - 2]) || '#64748b';
+  return out;
+}
+// Rotating part of a wheel: slices, dividers, labels and pegs. Cached per list, so identical wheels share one picture.
+const faceCache = new Map(); let animFace = null;
+function faceFor(cont) {
+  const R = FR, SL = cont.slices, n = SL.length, animating = !!(cont.shared && layoutAnim);
+  const key = [n, SL.map(s => s.s.id + ':' + s.s.name + ':' + s.w.toFixed(3) + ':' + s.c1).join('|'), S().mystery, Math.round(R), dpr, S().theme].join('#');
+  let cv;
+  if (animating) cv = animFace = animFace || document.createElement('canvas');
+  else {
+    cv = faceCache.get(key); if (cv) return cv;
+    cv = document.createElement('canvas'); faceCache.set(key, cv);
+    if (faceCache.size > 30) faceCache.delete(faceCache.keys().next().value);
+  }
+  const D = Math.ceil(2 * R * dpr); if (cv.width !== D) cv.width = cv.height = D;
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, 2 * R, 2 * R); x.translate(R, R);
+  const total = SL.reduce((a, s) => a + s.w, 0);
+  if (!n || total < 1e-3) { x.beginPath(); x.arc(0, 0, R, 0, TAU); x.fillStyle = cssVar('--panel'); x.fill(); return cv; }
+  const e = animating ? layoutAnim.e || 0 : 1;
+  const colors = SL.map(sl => mixRgb(sl.c0, sl.c1, e)), hub = R * 0.15, ang = [];
+  let a = 0; for (const s of SL) { ang.push(a); a += s.w / total * TAU; }
+  for (let i = 0; i < n; i++) {
+    const span = SL[i].w / total * TAU; if (span < 1e-4) continue;
+    const g = x.createRadialGradient(0, 0, hub, 0, 0, R);
+    g.addColorStop(0, shade(colors[i], -0.2)); g.addColorStop(0.55, rgbStr(colors[i])); g.addColorStop(1, shade(colors[i], 0.12));
+    x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, ang[i], ang[i] + span + (n > 1 ? 0.002 : 0)); x.closePath(); x.fillStyle = g; x.fill();
+  }
+  const live = SL.filter(s => s.w > 0.02).length;
+  if (live > 1) {
+    for (let i = 0; i < n; i++) {
+      if (SL[i].w <= 0.02 && SL[(i + n - 1) % n].w <= 0.02) continue;
+      const ai = ang[i];
+      x.beginPath(); x.moveTo(Math.cos(ai) * hub, Math.sin(ai) * hub); x.lineTo(Math.cos(ai) * R, Math.sin(ai) * R);
+      x.lineWidth = Math.max(1.5, R * 0.009); x.strokeStyle = 'rgba(0,0,0,.32)'; x.stroke();
+      x.lineWidth = Math.max(1, R * 0.0045); x.strokeStyle = 'rgba(255,236,170,.85)'; x.stroke();
+    }
+  }
+  const maxW = R * 0.84 - hub - R * 0.06;
+  for (let i = 0; i < n; i++) {
+    const span = SL[i].w / total * TAU, alpha = animating ? clamp01((SL[i].w - 0.25) / 0.6) : 1;
+    if (alpha <= 0.01) continue;
+    const fBase = Math.max(9, Math.min(R * 0.115, live === 1 ? R * 0.14 : (R * 0.7) * Math.sin(Math.min(Math.PI / 2, span / 2)) * 1.25));
+    const light = lumRgb(colors[i]) > 0.6;
+    x.save(); x.globalAlpha = alpha; x.rotate(ang[i] + span / 2);
+    x.fillStyle = light ? '#111827' : '#ffffff'; x.textAlign = 'right'; x.textBaseline = 'middle';
+    x.shadowColor = light ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.45)'; x.shadowBlur = 3; x.shadowOffsetY = 1;
+    let label = S().mystery ? '?' : SL[i].s.name, fs = fBase;
+    x.font = font(800, fs);
+    while (x.measureText(label).width > maxW && fs > fBase * 0.62 && fs > 9) { fs -= 1; x.font = font(800, fs); }
+    while (x.measureText(label).width > maxW && label.length > 2) label = label.slice(0, -2) + '…';
+    x.fillText(label, R * 0.85, 0); x.restore();
+  }
+  const pr = cont.P.pegR * R, rp = cont.P.Rp * R;
+  for (let i = 0; i < n; i++) {
+    if (SL[i].w <= 0.02 && SL[(i + n - 1) % n].w <= 0.02) continue;
+    const ai = ang[i], px = Math.cos(ai) * rp, py = Math.sin(ai) * rp;
+    x.beginPath(); x.arc(px + pr * 0.25, py + pr * 0.35, pr, 0, TAU); x.fillStyle = 'rgba(0,0,0,.4)'; x.fill();
+    const g = x.createRadialGradient(px - pr * 0.35, py - pr * 0.35, pr * 0.1, px, py, pr);
+    g.addColorStop(0, '#fffbe6'); g.addColorStop(0.45, '#f6c945'); g.addColorStop(1, '#8a5a00');
+    x.beginPath(); x.arc(px, py, pr, 0, TAU); x.fillStyle = g; x.fill();
+  }
+  return cv;
+}
+
+// Gold rim (as a sprite centred on the wheel) and bulb sprites.
+function buildRim() {
+  const R = FR, key = [Math.round(R), dpr].join('|');
+  if (key === rimKey && rimSprite) return; rimKey = key;
+  const half = R * 1.2, S2 = Math.ceil(2 * half * dpr);
+  rimSprite = rimSprite || document.createElement('canvas'); rimSprite.width = rimSprite.height = S2;
+  const x = rimSprite.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, 2 * half, 2 * half);
+  const cx = half, cy = half, Ro = R * 1.085;
+  x.save(); x.beginPath(); x.arc(cx, cy, Ro, 0, TAU); x.arc(cx, cy, R, 0, TAU, true);
+  const g = x.createLinearGradient(cx - Ro, cy - Ro, cx + Ro, cy + Ro);
+  g.addColorStop(0, '#fff1b8'); g.addColorStop(0.25, '#d9a520'); g.addColorStop(0.5, '#8a5a00'); g.addColorStop(0.75, '#e8b931'); g.addColorStop(1, '#6b4400');
+  x.fillStyle = g; x.fill('evenodd'); x.restore();
+  x.beginPath(); x.arc(cx, cy, R * 1.0425, 0, TAU); x.lineWidth = R * 0.05; x.strokeStyle = 'rgba(20,10,0,.55)'; x.stroke();
+  x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.lineWidth = Math.max(2, R * 0.008); x.strokeStyle = 'rgba(0,0,0,.6)'; x.stroke();
+  x.beginPath(); x.arc(cx, cy, Ro, 0, TAU); x.lineWidth = Math.max(1, R * 0.006); x.strokeStyle = 'rgba(0,0,0,.5)'; x.stroke();
+  const br = R * 0.02, B = Math.ceil(br * 6 * dpr);
+  const mk = on => {
+    const c = document.createElement('canvas'); c.width = c.height = Math.max(2, B);
+    const b = c.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0); const m = B / dpr / 2;
+    if (on) { const gl = b.createRadialGradient(m, m, 0, m, m, br * 3); gl.addColorStop(0, 'rgba(255,240,180,.9)'); gl.addColorStop(1, 'rgba(255,200,60,0)'); b.fillStyle = gl; b.fillRect(0, 0, m * 2, m * 2); }
+    const bg = b.createRadialGradient(m - br * 0.3, m - br * 0.3, br * 0.1, m, m, br);
+    if (on) { bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.5, '#fff3b0'); bg.addColorStop(1, '#f5b300'); }
+    else { bg.addColorStop(0, '#a08850'); bg.addColorStop(1, '#4a3a10'); }
+    b.beginPath(); b.arc(m, m, br, 0, TAU); b.fillStyle = bg; b.fill();
+    return c;
+  };
+  bulbOn = mk(true); bulbOff = mk(false);
+}
+function drawHubAndFlapper(ctx, w, cx, cy, R, now, cont) {
+  const hr = R * 0.15;
+  const hg = ctx.createRadialGradient(cx - hr * 0.4, cy - hr * 0.4, hr * 0.1, cx, cy, hr);
+  hg.addColorStop(0, '#fff6cc'); hg.addColorStop(0.5, '#e0a91f'); hg.addColorStop(1, '#7a4f00');
+  ctx.beginPath(); ctx.arc(cx, cy, hr, 0, TAU); ctx.fillStyle = hg; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, hr * 0.74, 0, TAU); ctx.fillStyle = '#0f172a'; ctx.fill();
+  const hp = hubPulseT0 ? clamp01((now - hubPulseT0) / 450) : 1, hs = 1 + 0.3 * Math.pow(1 - hp, 3);
+  ctx.save(); ctx.translate(cx, cy + 1); ctx.scale(hs, hs);
+  ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = font(800, Math.round(hr * 0.62)); ctx.fillText(String(cont.names.length), 0, 0); ctx.restore();
+  const L = cont.P.L * R, py = cy - (cont.P.Rp * R + L), fw = R * 0.052, tw = R * 0.012;
+  ctx.save(); ctx.translate(cx, py); ctx.rotate(-w.ws.ph);
+  const shape = () => { ctx.beginPath(); ctx.moveTo(-fw, 0); ctx.arc(0, 0, fw, Math.PI, 0); ctx.lineTo(tw, L); ctx.quadraticCurveTo(0, L + tw * 1.6, -tw, L); ctx.closePath(); };
+  ctx.save(); ctx.translate(R * 0.012, R * 0.02); shape(); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fill(); ctx.restore();
+  shape(); const fg = ctx.createLinearGradient(-fw, 0, fw, 0);
+  fg.addColorStop(0, '#7f1d1d'); fg.addColorStop(0.35, '#ef4444'); fg.addColorStop(0.6, '#dc2626'); fg.addColorStop(1, '#7f1d1d');
+  ctx.fillStyle = fg; ctx.fill(); ctx.lineWidth = Math.max(1, R * 0.006); ctx.strokeStyle = '#450a0a'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-fw * 0.25, fw * 0.6); ctx.lineTo(-tw * 0.3, L * 0.85); ctx.lineWidth = Math.max(1, R * 0.006); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.stroke();
+  const bg = ctx.createRadialGradient(-fw * 0.2, -fw * 0.2, 1, 0, 0, fw * 0.55);
+  bg.addColorStop(0, '#fffbe6'); bg.addColorStop(0.5, '#e0a91f'); bg.addColorStop(1, '#6b4400');
+  ctx.beginPath(); ctx.arc(0, 0, fw * 0.55, 0, TAU); ctx.fillStyle = bg; ctx.fill();
+  ctx.restore();
+}
+function drawOne(ctx, w, i, now, introP) {
+  const cont = contentOf(w); if (!cont) return;
+  const face = faceFor(cont);
+  let { cx, cy, R } = geo(w, now);
+  let sc = 1, alpha = 1, rotOff = 0;
+  if (introP < 1) { sc = 0.78 + 0.22 * easeOutBack(introP); rotOff = -2.6 * (1 - easeOutCubic(introP)); alpha = clamp01(introP * 2.5); }
+  if (w.appearT0) {
+    const p = clamp01((now - w.appearT0) / 650); if (p <= 0) return;
+    sc *= 0.25 + 0.75 * easeOutBack(p); alpha *= clamp01(p * 3); rotOff += -1.4 * (1 - easeOutCubic(p));
+    if (p >= 1) w.appearT0 = 0;
+  }
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = R * 0.08; ctx.shadowOffsetY = R * 0.03;
+  ctx.beginPath(); ctx.arc(cx, cy, R * 1.08, 0, TAU); ctx.fillStyle = '#1a1206'; ctx.fill(); ctx.restore();
+  const th = w.ws.th + rotOff;
+  const dTh = w.spin ? w.ws.w * frameDt : 0, k = Math.min(10, Math.max(1, Math.ceil(Math.abs(dTh) / 0.022)));
+  for (let j = 0; j < k; j++) {
+    ctx.globalAlpha = alpha / (j + 1);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(th - dTh * j / k); ctx.drawImage(face, -R, -R, 2 * R, 2 * R); ctx.restore();
+  }
+  ctx.globalAlpha = alpha;
+  if (isCustom() && !cont.slices.length) {
+    ctx.fillStyle = cssVar('--muted'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const cl = cont.source === 'class';
+    ctx.font = font(700, Math.round(R / 8.5)); ctx.fillText(cl ? 'No students yet' : 'No items yet', cx, cy - R * 0.34);
+    ctx.font = font(400, Math.round(R / 14)); ctx.fillText(cl ? 'Add them in the Students tab' : 'Add some in the Wheels tab', cx, cy + R * 0.36);
+  } else if (!isCustom() && !slices.length && !layoutAnim && i === 0) {
+    const c = cls(), here = present(c).length;
+    ctx.fillStyle = cssVar('--muted'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const [t1, t2] = !c.students.length ? ['Add students to get started', document.body.classList.contains('compact') ? 'Tap the menu button to add students' : 'Use the Add students box on the right']
+      : !here ? ['Everyone is marked absent', 'Check the students who are here today']
+      : isGroups() ? ['Everyone is in a group', 'Click "Start over" to make new groups'] : ['Everyone has had a turn', 'Click "Put everyone back" to start again'];
+    ctx.font = font(700, Math.round(R / 9)); ctx.fillText(t1, cx, cy - R * 0.32);
+    ctx.font = font(400, Math.round(R / 15)); ctx.fillText(t2, cx, cy + R * 0.32);
+  }
+  if (w.hl && cont.names.length) {
+    const s = TAU / cont.names.length, a0 = w.ws.th + w.hl.idx * s, t = (now - w.hl.t0) / 1000;
+    ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a0 + s); ctx.closePath();
+    ctx.fillStyle = `rgba(255,255,255,${0.12 + 0.22 * (0.5 + 0.5 * Math.sin(t * 13))})`; ctx.fill();
+    ctx.shadowColor = 'rgba(255,220,120,.9)'; ctx.shadowBlur = R * 0.06;
+    ctx.lineWidth = R * 0.022; ctx.strokeStyle = 'rgba(255,240,170,.95)'; ctx.stroke(); ctx.restore();
+  }
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip();
+  const sh = ctx.createRadialGradient(cx - R * 0.45, cy - R * 0.55, R * 0.05, cx - R * 0.2, cy - R * 0.25, R * 1.25);
+  sh.addColorStop(0, 'rgba(255,255,255,.22)'); sh.addColorStop(0.45, 'rgba(255,255,255,.04)'); sh.addColorStop(1, 'rgba(0,0,0,.22)');
+  ctx.fillStyle = sh; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); ctx.restore();
+  ctx.drawImage(rimSprite, cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4);
+  const br = R * 0.06;
+  for (let b = 0; b < BULBS; b++) {
+    const a = b / BULBS * TAU - Math.PI / 2, x = cx + Math.cos(a) * R * 1.0425, y = cy + Math.sin(a) * R * 1.0425;
+    let on;
+    if (introP < 1) on = b / BULBS < introP * 1.5 - 0.35;
+    else if (w.bulbMode === 'flash') on = Math.floor((now - w.flashT0) / 130) % 2 === 0 ? true : (b % 2 === 0);
+    else if (w.bulbMode === 'spin') on = (b + Math.floor(w.bulbPhase)) % 3 !== 0;
+    else on = (b + i + Math.floor(now / 650)) % 2 === 0;
+    ctx.drawImage(on ? bulbOn : bulbOff, x - br, y - br, br * 2, br * 2);
+  }
+  drawHubAndFlapper(ctx, w, cx, cy, R, now, cont);
+  ctx.restore();
+}
+function draw(now = performance.now()) {
+  dirty = false;
+  const ctx = wctx;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, CW, CH);
+  if (!wheels.length) return;
+  if (!faceKey) { faceCache.clear(); faceKey = 'ok'; }
+  buildRim();
+  let introP = 1;
+  if (introT0) { introP = clamp01((now - introT0) / 1400); if (introP >= 1) introT0 = 0; }
+  wheels.forEach((w, i) => drawOne(ctx, w, i, now, introP));
+}
+
+/* ---- name tags under each wheel when several spin together ---- */
+function placeTag(w) { if (!w.tag) return; w.tag.style.left = w.cx + 'px'; w.tag.style.top = (w.cy + w.R * 1.14) + 'px'; w.tag.style.fontSize = Math.max(14, Math.min(30, w.R * 0.16)) + 'px'; }
+function showTag(w, name, title, count) {
+  removeTag(w);
+  const t = document.createElement('div'); t.className = 'wtag' + (name === null ? ' cap' : '') + (title ? ' titled' : '');
+  if (title) {
+    const a = document.createElement('small'); a.textContent = title; t.appendChild(a);
+    const b = document.createElement('span'); b.textContent = name === null ? (count ? plural(count, w.c && w.c.source === 'class' ? 'student' : 'item') : (w.c && w.c.source === 'class' ? 'No students yet' : 'No items yet')) : name; t.appendChild(b);
+    t.dataset.cap = name === null ? title + '|' + count : '';
+  } else t.textContent = name;
+  $('wheelWrap').appendChild(t); w.tag = t; placeTag(w);
+}
+function showCaptions() {
+  if (!isCustom()) return;
+  wheels.forEach(w => { if (!w.c || w.hl) return; if (w.tag && w.tag.dataset.cap === w.c.title + '|' + w.c.names.length) return; showTag(w, null, w.c.title, w.c.names.length); });
+}
+function removeTag(w) { if (!w.tag) return; const t = w.tag; w.tag = null; t.classList.add('out'); setTimeout(() => t.remove(), 300); }
+
+/* ---- slice layout: animate students leaving and joining the wheel ---- */
+function stableSlices(list, offset = 0) { const cols = sliceColors(list.length, offset).map(hexRgb); return list.map((s, i) => ({ s, w: 1, from: 1, to: 1, c0: cols[i], c1: cols[i] })); }
+function recolor() { finishLayout(); slices = stableSlices(wheelNames); wheels.forEach(w => { w.c = null; }); if (isCustom()) assignCustom(); faceKey = ''; markDirty(); }
+function finishLayout() {
+  if (!layoutAnim) return;
+  wheels.forEach(w => { w.ws.th = w.thTo; }); layoutAnim = null;
+  slices = stableSlices(wheelNames); faceKey = ''; markDirty();
+}
+function syncWheel(animate = true) {
+  if (busy) return;
+  if (isCustom()) { syncCustom(); return; }
+  finishLayout();
+  const next = pool().slice(), cur = slices.map(x => x.s);
+  const same = next.length === cur.length && next.every((s, i) => s === cur[i]);
+  if (same) { if (wheels.length !== wheelCount()) layoutWheels(animate); markDirty(); return; }
+  const countChanged = next.length !== wheelNames.length;
+  const nextIds = new Set(next.map(s => s.id)), curIds = new Set(cur.map(s => s.id));
+  const newCols = sliceColors(next.length).map(hexRgb), oldCol = new Map(slices.map(sl => [sl.s.id, sl.c1]));
+  const merged = []; let i = 0, j = 0, ok = true;
+  while (i < cur.length || j < next.length) {
+    if (i < cur.length && j < next.length && cur[i].id === next[j].id) { merged.push({ s: next[j], w: 1, from: 1, to: 1, c0: oldCol.get(cur[i].id) || newCols[j], c1: newCols[j] }); i++; j++; }
+    else if (i < cur.length && !nextIds.has(cur[i].id)) { const oc = oldCol.get(cur[i].id); merged.push({ s: cur[i], w: 1, from: 1, to: 0, c0: oc, c1: oc }); i++; }
+    else if (j < next.length && !curIds.has(next[j].id)) { merged.push({ s: next[j], w: 0, from: 0, to: 1, c0: newCols[j], c1: newCols[j] }); j++; }
+    else { ok = false; break; }
+  }
+  const n = next.length;
+  // Each wheel keeps the student under its flapper centred, or moves to the next one that stays.
+  wheels.forEach((w, wi) => {
+    w.thFrom = w.ws.th; w.thTo = w.ws.th;
+    if (!n) return;
+    if (!cur.length) { w.thTo = -Math.PI / 2 - (TAU / n) / 2 - wi * (TAU / n) * 3; return; }
+    const s0 = TAU / cur.length, a = ((-Math.PI / 2 - w.ws.th) % TAU + TAU) % TAU, topStudent = cur[Math.floor(a / s0) % cur.length];
+    let k = next.indexOf(topStudent);
+    if (k < 0) {
+      const mi = merged.findIndex(m => m.s === topStudent);
+      for (let d = 1; d <= merged.length && k < 0; d++) { const m = merged[(mi + d) % merged.length]; if (m.to > 0) k = next.indexOf(m.s); }
+      if (k < 0) k = 0;
+    }
+    const target = -Math.PI / 2 - (k + 0.5) * TAU / n;
+    w.thTo = w.ws.th + wrapPi(target - w.ws.th);
+  });
+  wheelNames = next; P = makePhysics(n);
+  if (countChanged) hubPulseT0 = performance.now();
+  if (wheels.length !== wheelCount()) layoutWheels(animate);
+  if (!ok || !animate || reduceMotion || !cur.length || !n) {
+    slices = stableSlices(next); wheels.forEach(w => { w.ws.th = w.thTo; });
+    faceKey = ''; markDirty(); return;
+  }
+  slices = merged;
+  layoutAnim = { t0: performance.now(), dur: fastCollapseMs || 750 };
+}
+function refreshWheel(animate = true) { syncWheel(animate); updateStats(); }
+
+/* ======================================================================
+   Main animation loop
+   ====================================================================== */
+function loop(now) {
+  if (layoutAnim) {
+    const p = clamp01((now - layoutAnim.t0) / layoutAnim.dur), e = easeInOutCubic(p);
+    layoutAnim.e = e; slices.forEach(s => { s.w = s.from + (s.to - s.from) * e; });
+    wheels.forEach(w => { w.ws.th = w.thFrom + (w.thTo - w.thFrom) * e; });
+    if (p >= 1) finishLayout();
+    dirty = true;
+  }
+  if (windRun) {
+    const p = clamp01((now - windRun.t0) / windRun.dur), e = easeInOutSine(p);
+    wheels.forEach((w, i) => { w.ws.th = windRun.from[i] + (windRun.to[i] - windRun.from[i]) * e; w.bulbPhase += 0.05; });
+    dirty = true;
+    if (p >= 1) { const go = windRun.go; windRun = null; go(); }
+  }
+  if (spinJob) advanceSpins(now);
+  if (introT0 || (hubPulseT0 && now - hubPulseT0 < 500) || wheels.some(w => w.hl || w.from || w.appearT0)) dirty = true;
+  const bs = Math.floor(now / 650); if (bs !== lastBulbStep) { lastBulbStep = bs; dirty = true; }
+  if (dirty) draw(now);
+  requestAnimationFrame(loop);
+}
+
+/* ======================================================================
+   Spinning: every wheel gets its own real throw toward its own target
+   ====================================================================== */
+let pending = null, ending = false;
+function setSpinButton(spinning) {
+  const b = $('spinBtn'); b.disabled = spinning;
+  b.querySelector('span').textContent = spinning ? 'Spinning' : 'Spin';
+  document.body.classList.toggle('spinning', spinning);
+  if (typeof updateGroupButtons === 'function') updateGroupButtons();
+}
+// Spin every wheel so wheel i lands on wheelNames[targets[i]]. Resolves with the landing indexes.
+function spinCore(targets, durations, opts = {}) {
+  const speed = Math.max(1, opts.speed || 1);
+  return new Promise(resolve => {
+    if (!isCustom()) P = makePhysics(wheelNames.length);
+    const wind = !reduceMotion && speed <= 1.5;
+    let windup = 0;
+    wheels.forEach((w, i) => {
+      const n = contentOf(w).names.length;
+      const Pw = makePhysics(n), T = durations[i], turns = 0.9 * T + 1.5, wb = tuneSpin(Pw, T, turns), spread = Math.max(0.1, 0.7 / turns);
+      windup = wind ? Math.min(0.14, Pw.s * 0.32) : 0;
+      const st0 = { th: w.ws.th - windup, w: 0, ph: w.ws.ph, pw: w.ws.pw };
+      let w0 = wb;
+      for (let k = 0; k < 900; k++) { w0 = wb * (1 - spread + 2 * spread * rand()); if (simulate(Pw, { ...st0, w: w0 }) === targets[i]) break; }
+      w.P = Pw; w.plan = { st0, w0 }; w.hl = null; w.result = null; w.bulbMode = 'spin'; removeTag(w);
+    });
+    busy = true; setSpinButton(true);
+    spinJob = { resolve, left: wheels.length, results: new Array(wheels.length), speed };
+    const launch = () => {
+      const B = liveBus(); spinBus = B;
+      if (B) { if (speed < 3) SFX.launch(B, B.c.currentTime + 0.005); rumble = SFX.rumble(B, B.c.currentTime); }
+      const now = performance.now();
+      wheels.forEach(w => { w.spin = { st: { ...w.plan.st0, w: w.plan.w0 }, acc: 0, last: now, rest: 0, steps: 0, wasContact: false, lastClack: -1e9, lastClackT: -1 }; });
+    };
+    if (windup > 0) {
+      play('windup', 0.32);
+      windRun = { t0: performance.now(), dur: 320, from: wheels.map(w => w.ws.th), to: wheels.map(w => w.plan.st0.th), go: launch };
+    } else launch();
+  });
+}
+function advanceSpins(now) {
+  const B = spinBus, base = B ? B.c.currentTime + 0.04 : 0, many = wheels.length > 1, sp = spinJob.speed || 1;
+  const gain = (many ? 0.35 + 0.65 / Math.sqrt(wheels.length) : 1) * (sp > 2 ? 0.6 : 1), minGap = sp > 2 ? 0.028 : 0.007;
+  let maxW = 0;
+  wheels.forEach((w, i) => {
+    const r = w.spin; if (!r) return;
+    const st = r.st, Pw = w.P;
+    const dtF = Math.min(0.1, (now - r.last) / 1000); r.last = now; r.acc += dtF * sp; frameDt = dtF * sp;
+    let k = 0, done = false;
+    while (r.acc >= Pw.dt && k < 400 * Math.ceil(sp)) {
+      const res = step(Pw, st); r.acc -= Pw.dt; k++; r.steps++;
+      const at = base + k * Pw.dt / sp;
+      if (res.contact && !r.wasContact && r.steps - r.lastClack > 14 && at - r.lastClackT > minGap) {
+        if (B) SFX.clack(B, at, gain * Math.min(1, Math.max(0.12, res.impact / 6)));
+        r.lastClack = r.steps; r.lastClackT = at;
+      }
+      if (sp < 2 && !res.contact && r.wasContact && Math.abs(st.ph) > 0.3 && Math.abs(st.w) < 6 && B) SFX.flick(B, at, gain * Math.min(1, Math.abs(st.ph)));
+      r.wasContact = res.contact;
+      if (isAtRest(st)) { r.rest += Pw.dt; if (r.rest > 0.2) { done = true; break; } } else r.rest = 0;
+      if (r.steps >= MAX_STEPS) { done = true; break; }
+    }
+    w.ws = st; w.bulbPhase += Math.abs(st.w) * dtF * 2.2; maxW = Math.max(maxW, Math.abs(st.w));
+    if (done) wheelStopped(w, i);
+  });
+  dirty = true;
+  if (rumble && B) rumble.set(maxW * (many ? 1.15 : 1) * Math.sqrt(sp), B.c.currentTime);
+}
+function wheelStopped(w, i) {
+  w.spin = null;
+  const idx = resultIndex(w.P, w.ws);
+  const cont = contentOf(w);
+  w.result = cont.names[idx]; w.hl = { idx, t0: performance.now() }; w.bulbMode = 'flash'; w.flashT0 = performance.now();
+  const job = spinJob; job.results[i] = idx; job.left--;
+  if (isCustom()) { play('ding', 1 + i * 0.06); showTag(w, w.result.name, cont.title); }
+  else if (wheels.length > 1) { play('ding', 1 + i * 0.06); showTag(w, w.result.name); }
+  if (job.left === 0) {
+    if (rumble && spinBus) { rumble.stop(spinBus.c.currentTime); rumble = null; }
+    spinJob = null; frameDt = 0; job.resolve(job.results);
+  }
+}
+function clearWheelHighlights() { wheels.forEach(w => { w.hl = null; w.bulbMode = 'idle'; removeTag(w); }); showCaptions(); markDirty(); }
+
+async function spin() {
+  if (busy || anyOverlay()) return;
+  if (isGroups()) return assignNext(false);
+  if (isCustom()) return spinCustom();
+  const c = cls(); finishLayout(); syncWheel(false);
+  if (!wheelNames.length) {
+    play('bonk');
+    toast(!c.students.length ? 'Add students to get started.' : !present(c).length ? 'Everyone is marked absent.' : 'Everyone has had a turn. Click "Put everyone back" to start again.', 'warn');
+    return;
+  }
+  const n = wheelNames.length, k = Math.min(Math.max(1, S().pickCount | 0), n, MAX_WHEELS);
+  if (wheels.length !== k) layoutWheels(false);
+  // Choose the students fairly first (avoiding last turn's picks when asked), then find real throws.
+  const fresh = S().noRepeat && n > k ? wheelNames.filter(s => !c.last.includes(s.id)) : wheelNames.slice();
+  const rest = wheelNames.filter(s => !fresh.includes(s));
+  const chosen = [...shuffleArr(fresh.slice()), ...shuffleArr(rest)].slice(0, k);
+  const T = S().spinSeconds;
+  const durations = wheels.map((_, i) => k === 1 ? T : T * (0.8 + 0.4 * rand()));
+  const res = await spinCore(chosen.map(s => wheelNames.indexOf(s)), durations);
+  const picks = res.map(i => wheelNames[i]);
+  const B = liveBus();
+  if (B) { SFX.win(B, B.c.currentTime + 0.01); if (S().applause) SFX.applause(B, B.c.currentTime + 0.45); }
+  if (S().confetti) confetti();
+  setTimeout(() => finishSpin(picks), reduceMotion ? 300 : (k > 1 ? 1500 : 1000));
+}
+function finishSpin(picks) {
+  const c = cls();
+  c.last = picks.map(s => s.id);
+  state.history.push({ t: Date.now(), classId: c.id, cls: c.name, names: picks.map(s => s.name) });
+  if (state.history.length > 3000) state.history.splice(0, state.history.length - 3000);
+  pending = { classId: c.id, ids: c.last.slice(), histT: state.history[state.history.length - 1].t };
+  save(); renderHistory(true);
+  showWinner(picks);
+}
+function showWinner(picks) {
+  const box = $('winnerNames'); box.innerHTML = '';
+  const many = picks.length > 1;
+  const size = !many ? 'clamp(60px, 12.5vw, 180px)' : picks.length <= 3 ? 'clamp(42px, 7vw, 104px)' : picks.length <= 6 ? 'clamp(34px, 5vw, 74px)' : 'clamp(26px, 3.6vw, 54px)';
+  const chars = picks.reduce((n, p) => n + p.name.replace(/\s/g, '').length, 0);
+  const step = Math.max(8, Math.min(38, 1000 / Math.max(1, chars))), gap = many ? 40 : 90;
+  let d = 120;
+  picks.forEach(p => {
+    const el = document.createElement('div'); el.className = 'wname'; el.style.fontSize = size;
+    p.name.split(/(\s+)/).forEach(part => {
+      if (/^\s+$/.test(part)) { el.append(' '); return; }
+      const word = document.createElement('span'); word.className = 'word';
+      [...part].forEach(ch => { const sp = document.createElement('span'); sp.className = 'ch'; sp.textContent = ch; sp.style.setProperty('--d', Math.round(d)); d += step; word.appendChild(sp); });
+      el.appendChild(word);
+    });
+    box.appendChild(el); d += gap;
+  });
+  const c = cls(), here = present(c).length, turns = c.picked.filter(id => present(c).some(s => s.id === id)).length;
+  $('winnerKicker').textContent = many ? `${picks.length} students chosen` : 'Chosen';
+  $('winnerSub').textContent = `Chosen from ${plural(wheelNames.length, 'student')} on the wheel` + (turns ? ` · ${turns} of ${here} have already had a turn` : '');
+  const def = S().afterPick;
+  $('removeBtn').innerHTML = ICON('userminus') + (many ? 'Remove them from wheel' : 'Remove from wheel');
+  $('keepBtn').innerHTML = ICON('usercheck') + (many ? 'Keep them on wheel' : 'Keep on wheel');
+  $('removeBtn').classList.toggle('primary', def === 'remove');
+  $('keepBtn').classList.toggle('primary', def === 'keep');
+  $('notHereBtn').style.display = many ? 'none' : '';
+  $('winHint').innerHTML = `Press <span class="kbd">Space</span> for the highlighted choice, <span class="kbd">R</span> to remove, or <span class="kbd">K</span> to keep.`;
+  const ov = $('winnerOverlay'); ov.classList.remove('exit-remove', 'exit-keep'); ov.scrollTop = 0; ov.classList.add('show');
+  setTimeout(() => (def === 'keep' ? $('keepBtn') : $('removeBtn')).focus({ preventScroll: true }), 60);
+}
+function closeWinner(exitClass) {
+  const ov = $('winnerOverlay');
+  if (exitClass && !reduceMotion) ov.classList.add(exitClass);
+  ov.classList.remove('show');
+  busy = false; clearWheelHighlights(); setSpinButton(false);
+  setTimeout(() => ov.classList.remove('exit-remove', 'exit-keep'), 600);
+}
+function endTurn(action) {
+  if (!$('winnerOverlay').classList.contains('show') || !pending || ending) return;
+  const c = state.classes.find(x => x.id === pending.classId) || cls();
+  let autoReset = false;
+  if (action === 'remove') {
+    pending.ids.forEach(id => { if (!c.picked.includes(id)) c.picked.push(id); });
+    if (!pool(c).length && present(c).length) { c.picked = []; c.last = []; autoReset = true; }
+    play('remove');
+  } else play('keep');
+  pending = null; ending = true;
+  closeWinner(action === 'remove' ? 'exit-remove' : 'exit-keep');
+  save(); renderRoster(); updateStats();
+  setTimeout(() => {
+    ending = false;
+    if (!busy) syncWheel(true);
+    if (autoReset) toast('Everyone has had a turn. All students are back on the wheel.', 'ok');
+    if (S().autoTimer) openTimer(true);
+  }, reduceMotion ? 0 : 260);
+}
+function absentAndRespin() {
+  if (!pending || ending) return;
+  const c = state.classes.find(x => x.id === pending.classId) || cls();
+  c.students.forEach(s => { if (pending.ids.includes(s.id)) s.absent = true; });
+  const hi = state.history.findIndex(h => h.t === pending.histT); if (hi > -1) state.history.splice(hi, 1);
+  c.last = []; pending = null; ending = true;
+  play('absent'); closeWinner('exit-remove');
+  save(); renderRoster(); renderHistory(); updateStats();
+  setTimeout(() => { ending = false; syncWheel(true); setTimeout(spin, reduceMotion ? 50 : 800); }, reduceMotion ? 0 : 260);
+}
+$('removeBtn').onclick = () => endTurn('remove');
+$('keepBtn').onclick = () => endTurn('keep');
+$('notHereBtn').onclick = absentAndRespin;
+$('winTimerBtn').onclick = () => {
+  if (isCustom()) { closeCombo(false); setTimeout(() => openTimer(true), 300); return; }
+  const a = S().autoTimer; S().autoTimer = false; endTurn(S().afterPick); S().autoTimer = a; setTimeout(() => openTimer(true), 300);
+};
+
+/* ======================================================================
+   Confetti: two cannons from the bottom corners plus ribbons
+   ====================================================================== */
+let confettiRun = 0;
+function confetti() {
+  const c = $('confetti'), x = c.getContext('2d'), dp = window.devicePixelRatio || 1;
+  c.width = innerWidth * dp; c.height = innerHeight * dp; x.setTransform(dp, 0, 0, dp, 0, 0);
+  const cols = [...(PALETTES[S().palette] || PALETTES.classic), '#facc15', '#ffffff', '#fde68a'];
+  const H = innerHeight, Wd = innerWidth, sp = Math.sqrt(H / 800);
+  const ps = [];
+  [[0, 1], [Wd, -1]].forEach(([ox, dir]) => {
+    for (let i = 0; i < 130; i++) {
+      const ang = (-62 + (rand() - 0.5) * 34) * Math.PI / 180, v = (13 + rand() * 13) * sp;
+      const kind = rand() < 0.14 ? 'ribbon' : rand() < 0.2 ? 'dot' : 'rect';
+      ps.push({ x: ox, y: H + 10, vx: Math.cos(ang) * v * dir, vy: Math.sin(ang) * v, s: 6 + rand() * 8, r: rand() * 6, vr: (rand() - 0.5) * 0.35,
+                flip: rand() * 6, vf: 0.08 + rand() * 0.15, col: cols[Math.floor(rand() * cols.length)], kind, delay: rand() * 0.18 });
+    }
+  });
+  const id = ++confettiRun, t0 = performance.now(); let last = t0;
+  (function f(t) {
+    if (id !== confettiRun) return;
+    const dt = Math.min(2.5, (t - last) / 16.67), age = (t - t0) / 1000; last = t;
+    x.clearRect(0, 0, Wd, H);
+    const fadeAll = clamp01((4.6 - age) / 0.8);
+    for (const p of ps) {
+      if (age < p.delay) continue;
+      p.vy += 0.32 * dt; p.vx *= Math.pow(0.985, dt); p.vy *= Math.pow(0.988, dt);
+      if (p.vy > 3.2) p.vy = 3.2 + (p.vy - 3.2) * 0.8;
+      p.x += (p.vx + Math.sin(p.flip) * 0.6) * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.flip += p.vf * dt;
+      if (p.y > H + 40) continue;
+      x.save(); x.globalAlpha = fadeAll; x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.col;
+      if (p.kind === 'dot') { x.beginPath(); x.arc(0, 0, p.s * 0.35, 0, TAU); x.fill(); }
+      else if (p.kind === 'ribbon') {
+        x.strokeStyle = p.col; x.lineWidth = 3; x.beginPath();
+        for (let k = 0; k <= 6; k++) { const yy = k * 4 - 12, xx = Math.sin(p.flip * 2 + k * 0.9) * 4; k ? x.lineTo(xx, yy) : x.moveTo(xx, yy); }
+        x.stroke();
+      } else { x.scale(1, Math.abs(Math.cos(p.flip)) * 0.9 + 0.1); x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); }
+      x.restore();
+    }
+    if (age < 4.6) requestAnimationFrame(f); else x.clearRect(0, 0, Wd, H);
+  })(t0);
+}
+
+/* ======================================================================
+   Classes
+   ====================================================================== */
+function renderClasses() {
+  const sel = $('classSelect'); sel.innerHTML = '';
+  state.classes.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; sel.appendChild(o); });
+  sel.value = state.activeId; $('className').textContent = cls().name;
+}
+$('classSelect').onchange = e => { state.activeId = e.target.value; save(); ui('tap'); renderAll({ reset: true }); };
+$('addClassBtn').onclick = async () => {
+  const name = await ask({ title: 'Add a class', msg: 'For example: 1st Period, Room 204, or Quiz Bowl.', value: `Class ${state.classes.length + 1}`, ok: 'Add class' });
+  if (name === null || !name.trim()) return;
+  const c = newClass(name.trim()); state.classes.push(c); state.activeId = c.id; save(); renderAll({ reset: true });
+  toast(`Added "${c.name}". Now add its students ${listHint()}.`, 'ok'); if (document.body.classList.contains('compact')) openSheet(); $('addNames').focus();
+};
+$('renameClassBtn').onclick = async () => {
+  const name = await ask({ title: 'Rename class', value: cls().name, ok: 'Save' });
+  if (name === null || !name.trim()) return; cls().name = name.trim(); save(); renderClasses(); renderHistory();
+};
+$('delClassBtn').onclick = async () => {
+  if (state.classes.length === 1) { toast('You need at least one class. To empty this one, use "Remove all".', 'warn'); return; }
+  const ok = await ask({ title: `Delete "${cls().name}"?`, msg: 'This deletes the class and its student list. Its selection history is kept.', ok: 'Delete class', danger: true });
+  if (!ok) return;
+  state.classes = state.classes.filter(c => c.id !== state.activeId); state.activeId = state.classes[0].id; save(); renderAll({ reset: true });
+};
+
+/* ======================================================================
+   Students: keyed rows that animate in, out and into new order
+   ====================================================================== */
+function parseNames(text) {
+  const lines = /[\r\n]/.test(text) ? text.split(/\r?\n/) : text.split(/[,;]/);
+  return lines.map(l => l.replace(/\t+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+function addNames(names) {
+  const c = cls(), seen = new Set(c.students.map(s => s.name.toLowerCase())); let added = 0, dup = 0;
+  names.forEach(n => { const k = n.toLowerCase(); if (seen.has(k)) { dup++; return; } seen.add(k); c.students.push(newStudent(n)); added++; });
+  save(); renderRoster(); refreshWheel();
+  if (added) play('pop');
+  toast(`Added ${plural(added, 'student')}` + (dup ? `. ${plural(dup, 'name was', 'names were')} already in this class.` : '.'), added ? 'ok' : 'warn');
+  return added;
+}
+$('addBtn').onclick = () => { const names = parseNames($('addNames').value); if (!names.length) { $('addNames').focus(); return; } addNames(names); $('addNames').value = ''; };
+$('addNames').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('addBtn').click(); });
+
+const rowEls = new Map();
+const findStudent = id => cls().students.find(s => s.id === id);
+function makeRow(id) {
+  const row = document.createElement('div'); row.className = 'srow'; row.dataset.id = id;
+  const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'chk';
+  cb.onchange = () => { const s = findStudent(id); if (!s) return; s.absent = !cb.checked; ui('toggle', cb.checked); save(); renderRoster(); refreshWheel(); };
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.title = 'Double-click to change the name';
+  nm.ondblclick = async () => {
+    const s = findStudent(id); if (!s) return;
+    const v = await ask({ title: 'Change name', value: s.name, ok: 'Save' });
+    if (v === null || !v.trim()) return; s.name = v.trim(); save(); renderRoster(); refreshWheel(); faceKey = ''; markDirty();
+  };
+  const slot = document.createElement('span'); slot.className = 'slot';
+  const x = document.createElement('button'); x.className = 'x'; x.innerHTML = ICON('x'); x.title = 'Remove this student from the class';
+  x.onclick = () => { const c = cls(); c.students = c.students.filter(t => t.id !== id); c.picked = c.picked.filter(p => p !== id); ui('tap'); save(); renderRoster(); refreshWheel(); };
+  row.append(cb, nm, slot, x);
+  return row;
+}
+function updateRow(row, s, c) {
+  row.classList.toggle('absent', s.absent);
+  const cb = row.firstChild; cb.checked = !s.absent; cb.title = s.absent ? 'Absent today. Check to mark present.' : 'Present. Uncheck to mark absent today.';
+  const nm = row.children[1]; if (nm.textContent !== s.name) nm.textContent = s.name;
+  const gi = S().mode === 'groups' && !s.absent ? groupOf(c, s.id) : -1;
+  const slot = row.children[2], st = s.absent ? 'abs' : S().mode === 'custom' ? '' : S().mode === 'groups' ? (gi >= 0 ? 'g' + gi : '') : c.picked.includes(s.id) ? 'turn' : '';
+  if (slot.dataset.st !== st) {
+    slot.dataset.st = st; slot.innerHTML = '';
+    if (st === 'abs') { const b = document.createElement('span'); b.className = 'badge abs'; b.textContent = 'Absent'; slot.appendChild(b); }
+    if (st[0] === 'g') {
+      const b = document.createElement('span'); b.className = 'badge grp'; b.textContent = `Group ${gi + 1}`; b.style.setProperty('--gc', GROUP_COLORS[gi % GROUP_COLORS.length]); slot.appendChild(b);
+    }
+    if (st === 'turn') {
+      const b = document.createElement('button'); b.className = 'badge turn'; b.textContent = 'Had a turn'; b.title = 'Click to put this student back on the wheel';
+      b.onclick = () => { const cc = cls(); cc.picked = cc.picked.filter(id => id !== s.id); save(); renderRoster(); refreshWheel(); play('pop'); };
+      slot.appendChild(b);
+    }
+  }
+}
+function renderRoster(opts = {}) {
+  const c = cls(), box = $('roster');
+  if (S().mode === 'groups' && !busy && typeof renderBoard === 'function' && document.getElementById('gbCards')) { const before = JSON.stringify(groupCfg(c).groups); cleanGroups(c); if (JSON.stringify(groupCfg(c).groups) !== before) renderBoard(); }
+  if (opts.reset) { box.innerHTML = ''; rowEls.clear(); }
+  const first = new Map();
+  if (opts.flip && !reduceMotion) rowEls.forEach((el, id) => first.set(id, el.getBoundingClientRect().top));
+  const ids = new Set(c.students.map(s => s.id));
+  rowEls.forEach((el, id) => {
+    if (ids.has(id)) return;
+    rowEls.delete(id);
+    if (reduceMotion) { el.remove(); return; }
+    el.style.height = el.offsetHeight + 'px'; el.classList.add('leave');
+    setTimeout(() => el.remove(), 340);
+  });
+  let empty = box.querySelector('.empty');
+  if (!c.students.length) { if (!empty) { empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = 'No students yet. Add them above.'; box.appendChild(empty); } }
+  else if (empty) empty.remove();
+  let prev = null, idx = 0;
+  c.students.forEach(s => {
+    let el = rowEls.get(s.id);
+    if (!el) {
+      el = makeRow(s.id); rowEls.set(s.id, el);
+      if (!reduceMotion) { el.classList.add('enter'); if (opts.reset) el.style.animationDelay = Math.min(idx * 22, 500) + 'ms'; el.addEventListener('animationend', () => { el.classList.remove('enter'); el.style.animationDelay = ''; }, { once: true }); }
+    }
+    updateRow(el, s, c);
+    let want = prev ? prev.nextSibling : box.firstChild;
+    while (want && want.classList && want.classList.contains('leave')) want = want.nextSibling;
+    if (want !== el) box.insertBefore(el, want);
+    prev = el; idx++;
+  });
+  if (first.size) {
+    rowEls.forEach((el, id) => {
+      const f = first.get(id); if (f === undefined) return;
+      const dy = f - el.getBoundingClientRect().top;
+      if (Math.abs(dy) > 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
+        { duration: 520, easing: 'cubic-bezier(.34,1.25,.64,1)', delay: Math.min(140, Math.abs(dy) * 0.15) });
+    });
+  }
+  const abs = c.students.filter(s => s.absent).length, turns = c.picked.filter(id => c.students.some(s => s.id === id && !s.absent)).length;
+  $('rosterCount').textContent = S().mode === 'groups' ? `${plural(c.students.length, 'student')} · ${abs} absent · ${assignedIds(c).size} in groups`
+    : `${plural(c.students.length, 'student')} · ${abs} absent · ${turns} had a turn`;
+}
+function updateStats() {
+  const c = cls(), p = pool(c).length, here = present(c).length;
+  $('className').textContent = c.name;
+  if (isCustom()) { $('stats').textContent = wheels.filter(w => w.c).map(w => `${w.c.title} (${w.c.names.length})`).join('  ·  ') || plural(customCfg().wheels.length, 'wheel'); return; }
+  $('stats').textContent = (S().mode === 'groups' ? `${here - p} of ${plural(here, 'student')} placed in groups` : `${p} of ${plural(here, 'student')} on the wheel`)
+    + (c.students.length - here ? ` · ${c.students.length - here} absent` : '');
+}
+$('resetRoundBtn').onclick = () => { cls().picked = []; cls().last = []; save(); renderRoster(); refreshWheel(); play('pop'); toast('All students are back on the wheel.', 'ok'); };
+$('allHereBtn').onclick = () => { cls().students.forEach(s => s.absent = false); save(); renderRoster(); refreshWheel(); play('pop'); toast('All students marked present.', 'ok'); };
+$('shuffleBtn').onclick = () => { shuffleArr(cls().students); save(); renderRoster({ flip: true }); refreshWheel(false); play('riffle'); };
+$('sortBtn').onclick = () => { cls().students.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })); save(); renderRoster({ flip: true }); refreshWheel(false); play('riffle'); };
+$('clearBtn').onclick = async () => {
+  if (!cls().students.length) return;
+  const ok = await ask({ title: `Remove all students from "${cls().name}"?`, msg: 'The class itself stays, with an empty student list.', ok: 'Remove all', danger: true });
+  if (!ok) return; cls().students = []; cls().picked = []; cls().last = []; save(); renderRoster(); refreshWheel();
+};
+$('editTextBtn').onclick = async () => {
+  const c = cls();
+  const txt = await ask({ title: `Edit students in "${c.name}"`, msg: 'One name per line. Attendance and turns are kept for names you don\'t change.', area: c.students.map(s => s.name).join('\n'), ok: 'Save' });
+  if (txt === null) return;
+  const old = new Map(); c.students.forEach(s => { const k = s.name.toLowerCase(); if (!old.has(k)) old.set(k, s); });
+  const seen = new Set(), next = [];
+  parseNames(txt).forEach(n => { const k = n.toLowerCase(); if (seen.has(k)) return; seen.add(k); const o = old.get(k); next.push(o ? Object.assign(o, { name: n }) : newStudent(n)); });
+  c.students = next; c.picked = c.picked.filter(id => next.some(s => s.id === id)); save(); renderRoster(); refreshWheel(); faceKey = '';
+  toast(`Saved ${plural(next.length, 'student')}.`, 'ok');
+};
+$('importBtn').onclick = () => { $('fileCsv').value = ''; $('fileCsv').click(); };
+$('fileCsv').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const text = (await f.text()).replace(/^﻿/, '');
+  let names = [];
+  if (/\.txt$/i.test(f.name)) names = parseNames(text);
+  else {
+    const rows = parseCSV(text); if (!rows.length) { toast('That file is empty.', 'warn'); return; }
+    const h = rows[0].map(x => x.toLowerCase());
+    const nameI = h.findIndex(x => /^(student\s*)?(full\s*)?name$/.test(x));
+    const firstI = h.findIndex(x => /first/.test(x)), lastI = h.findIndex(x => /last|surname/.test(x));
+    if (nameI > -1) names = rows.slice(1).map(r => r[nameI] || '');
+    else if (firstI > -1) names = rows.slice(1).map(r => [r[firstI], lastI > -1 ? r[lastI] : ''].filter(Boolean).join(' '));
+    else names = rows.map(r => r[0]);
+    names = names.map(n => n.trim()).filter(Boolean);
+  }
+  if (!names.length) { toast('No names were found in that file.', 'warn'); return; }
+  addNames(names);
+};
+
+/* ======================================================================
+   History
+   ====================================================================== */
+function fmtTime(t) { const d = new Date(t); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
+const histItems = () => $('histThisClass').checked ? state.history.filter(h => h.classId === state.activeId) : state.history;
+function renderHistory(fresh) {
+  const box = $('historyList'); box.innerHTML = '';
+  const items = histItems().slice().reverse();
+  if (!items.length) { box.innerHTML = '<div class="empty">No students have been chosen yet.</div>'; return; }
+  items.slice(0, 400).forEach((h, i) => {
+    const d = document.createElement('div'); d.className = 'hitem';
+    if (!(fresh && i === 0)) d.style.animation = 'none';
+    const t = document.createElement('time'); t.textContent = fmtTime(h.t);
+    const n = document.createElement('div'); n.textContent = h.groups || h.custom ? h.names.join(' · ') : h.names.join(', ');
+    if (!$('histThisClass').checked) { const cc = document.createElement('div'); cc.className = 'hc'; cc.textContent = h.cls; n.appendChild(cc); }
+    d.append(t, n); box.appendChild(d);
+  });
+}
+$('histThisClass').onchange = () => { ui('toggle', $('histThisClass').checked); renderHistory(); };
+$('exportHistBtn').onclick = () => {
+  const items = histItems(); if (!items.length) { toast('There is no history to download yet.', 'warn'); return; }
+  const lines = ['Date,Time,Class,Students chosen'].concat(items.map(h => { const d = new Date(h.t);
+    return [d.toLocaleDateString(), d.toLocaleTimeString(), csvCell(h.cls), csvCell(h.names.join('; '))].join(','); }));
+  download(($('histThisClass').checked ? safeName(cls().name) + ' ' : '') + 'selection history.csv', '﻿' + lines.join('\r\n'));
+};
+$('clearHistBtn').onclick = async () => {
+  const only = $('histThisClass').checked;
+  const ok = await ask({ title: only ? `Clear the history for "${cls().name}"?` : 'Clear the history for all classes?', ok: 'Clear history', danger: true });
+  if (!ok) return;
+  state.history = only ? state.history.filter(h => h.classId !== state.activeId) : []; save(); renderHistory();
+};
+
+/* ======================================================================
+   Make groups mode: the wheel picks a student, a highlight races across
+   the groups that still have room, and the name flies into its group.
+   ====================================================================== */
+const GROUP_COLORS = ['#f43f5e','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899','#14b8a6','#f97316','#6366f1','#84cc16','#06b6d4','#eab308'];
+let autoRun = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function groupCfg(c = cls()) { if (!c.groupRun) c.groupRun = { by: 'count', num: 4, groups: [] }; return c.groupRun; }
+function groupTarget(c = cls()) {
+  const n = present(c).length, g = groupCfg(c), num = Math.max(1, g.num | 0);
+  return g.by === 'count' ? Math.max(1, Math.min(num, n || 1)) : Math.max(1, Math.ceil(n / num));
+}
+// Drop students who left or are absent; make sure the right number of groups exists.
+function cleanGroups(c = cls()) {
+  const g = groupCfg(c), okIds = new Set(present(c).map(s => s.id));
+  g.groups = (g.groups || []).map(a => a.filter(id => okIds.has(id)));
+  const want = groupTarget(c);
+  if (!g.groups.some(a => a.length)) g.groups = Array.from({ length: want }, () => []);
+  else while (g.groups.length < want) g.groups.push([]);
+  return g;
+}
+const assignedIds = (c = cls()) => new Set(groupCfg(c).groups.flat());
+const groupOf = (c, id) => groupCfg(c).groups.findIndex(a => a.includes(id));
+function eligibleGroups(c = cls()) {
+  const gs = groupCfg(c).groups, min = Math.min(...gs.map(a => a.length));
+  return gs.map((a, i) => a.length === min ? i : -1).filter(i => i >= 0);
+}
+
+let boardKey = '';
+const inFlight = new Set(), flights = new Set();
+function renderBoard(newId) {
+  const c = cls(), g = cleanGroups(c), box = $('gbCards'), here = present(c).length, placed = assignedIds(c).size;
+  // Cards deal in only when the set of groups changes; otherwise they update in place.
+  const key = c.id + ':' + g.groups.length + ':' + g.by + ':' + g.num + ':' + (placed ? 1 : 0);
+  const rebuild = key !== boardKey || box.children.length !== g.groups.length;
+  if (rebuild && !(placed && boardKey.split(':')[0] === c.id && box.children.length === g.groups.length)) {
+    boardKey = key; box.innerHTML = '';
+    g.groups.forEach((ids, i) => {
+      const card = document.createElement('div'); card.className = 'gcard deal'; card.dataset.i = i;
+      card.style.setProperty('--gc', GROUP_COLORS[i % GROUP_COLORS.length]); card.style.setProperty('--i', i); card.style.setProperty('--r', ((rand() - 0.5) * 12).toFixed(1));
+      const h = document.createElement('div'); h.className = 'ghead';
+      const t = document.createElement('span'); t.textContent = `Group ${i + 1}`;
+      const n = document.createElement('span'); n.className = 'gcount';
+      h.append(t, n); card.appendChild(h);
+      const list = document.createElement('div'); list.className = 'gnames'; card.appendChild(list);
+      card.addEventListener('animationend', e => { if (e.animationName === 'deal') card.classList.remove('deal'); });
+      box.appendChild(card);
+    });
+  } else boardKey = key;
+  g.groups.forEach((ids, i) => {
+    const card = box.children[i]; if (!card) return;
+    card.querySelector('.gcount').textContent = ids.filter(id => !inFlight.has(id)).length;
+    const list = card.querySelector('.gnames'), names = ids.filter(id => !inFlight.has(id)).map(id => c.students.find(x => x.id === id)).filter(Boolean);
+    const have = [...list.querySelectorAll('.gchip')].map(ch => ch.dataset.id).join(',');
+    if (have === names.map(s => s.id).join(',')) { names.forEach((s, k) => { const ch = list.children[k]; if (ch && ch.textContent !== s.name) ch.textContent = s.name; }); return; }
+    list.innerHTML = '';
+    names.forEach(s => { const chip = document.createElement('div'); chip.className = 'gchip' + (s.id === newId ? ' new' : ''); chip.dataset.id = s.id; chip.textContent = s.name; list.appendChild(chip); });
+    if (!names.length) { const e = document.createElement('div'); e.className = 'gempty'; e.textContent = 'Waiting for students'; list.appendChild(e); }
+  });
+  const sizes = g.groups.length ? `${g.groups.length} groups of ${Math.floor(here / g.groups.length)}${here % g.groups.length ? '–' + Math.ceil(here / g.groups.length) : ''}` : '';
+  $('gbInfo').textContent = here ? `${placed} of ${here} placed · ${sizes}` : 'No students are marked present.';
+  $('gbBar').style.width = (here ? placed / here * 100 : 0) + '%';
+  $('gBy').value = g.by; $('gNum').value = g.num;
+  $('gNumLabel').textContent = g.by === 'count' ? 'groups' : 'per group';
+  updateGroupButtons();
+}
+function updateGroupButtons() {
+  const c = cls(), left = isGroups() ? pool(c).length : 0, placed = isGroups() ? assignedIds(c).size : 0;
+  $('autoBtn').innerHTML = autoRun ? ICON('pause') + 'Pause' : ICON('play') + '<span class="long">Place all with spins</span><span class="short">Auto place</span>';
+  $('autoBtn').disabled = !left && !autoRun;
+  $('instantBtn').disabled = busy || !left;
+  $('restartBtn').disabled = busy || !placed;
+  $('gBy').disabled = $('gNum').disabled = busy || autoRun;
+}
+
+// A highlight hops across the groups that have room, slowing down until it stops on the chosen one.
+async function roulette(elig, gi, fast) {
+  const cards = [...document.querySelectorAll('#gbCards .gcard')];
+  const pickCard = () => { const card = cards[gi]; if (!card) return; card.classList.remove('pick'); void card.offsetWidth; card.classList.add('pick'); };
+  if (elig.length === 1 || reduceMotion) { pickCard(); play('pop'); await sleep(fast ? 150 : 320); return; }
+  const m = elig.length, start = Math.floor(rand() * m), endPos = elig.indexOf(gi);
+  const L = (fast ? 5 : 11) + Math.floor(rand() * 3);
+  const hops = L + ((endPos - (start + L)) % m + m) % m;
+  for (let k = 0; k <= hops; k++) {
+    const idx = elig[(start + k) % m];
+    cards.forEach(cd => cd.classList.toggle('hot', +cd.dataset.i === idx));
+    if (k < hops) play('clack', 0.45);
+    const p = k / hops; await sleep((fast ? 30 : 55) + Math.pow(p, 2.4) * (fast ? 110 : 300));
+  }
+  cards.forEach(cd => cd.classList.remove('hot'));
+  pickCard(); play('pop');
+  await sleep(fast ? 120 : 260);
+}
+// A name chip flies from the wheel into its group card.
+function flyChip(student, gi, fast, fromWheel = true, ms) {
+  return new Promise(resolve => {
+    const card = document.querySelector(`#gbCards .gcard[data-i="${gi}"]`);
+    if (!card || reduceMotion) { resolve(); return; }
+    const box = $('gbCards'), br = box.getBoundingClientRect(), kr = card.getBoundingClientRect();
+    if (kr.bottom > br.bottom - 4 || kr.top < br.top) box.scrollTop += kr.bottom > br.bottom ? kr.bottom - br.bottom + 12 : kr.top - br.top - 8;
+    const list = card.querySelector('.gnames'), lr = list.getBoundingClientRect(), cr = wheel.getBoundingClientRect();
+    const w0 = wheels[0] || { cx: CW / 2, cy: CH / 2, R: 100 };
+    const sx = cr.left + w0.cx, sy = cr.top + w0.cy - (fromWheel ? w0.R * 0.55 : 0);
+    const last = list.querySelector('.gchip:last-of-type');
+    const tx = lr.left + 8, ty = last ? last.getBoundingClientRect().bottom + 4 : lr.top + 4;
+    const chip = document.createElement('div'); chip.className = 'flychip'; chip.textContent = student.name;
+    chip.style.setProperty('--gc', GROUP_COLORS[gi % GROUP_COLORS.length]);
+    document.body.appendChild(chip);
+    const cw = chip.offsetWidth, chh = chip.offsetHeight;
+    const x0 = sx - cw / 2, y0 = sy - chh / 2, x1 = tx, y1 = ty, mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 80;
+    const anim = chip.animate([
+      { transform: `translate(${x0}px, ${y0}px) scale(.4)`, opacity: 0 },
+      { transform: `translate(${x0}px, ${y0 - 20}px) scale(1.35)`, opacity: 1, offset: 0.18 },
+      { transform: `translate(${mx}px, ${my}px) scale(1.15)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${x1}px, ${y1}px) scale(1)`, opacity: 1 }
+    ], { duration: ms || (fast ? 520 : 820), easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards' });
+    play('deal', ((tx / innerWidth) - 0.5) * 0.8);
+    anim.onfinish = () => { chip.remove(); resolve(); };
+  });
+}
+// perMs: time budget for this student when placing the whole class quickly.
+async function assignNext(fast, perMs) {
+  if (busy || !isGroups()) return false;
+  const c = cls(); cleanGroups(c); finishLayout(); syncWheel(false); renderBoard();
+  if (!wheelNames.length) {
+    if (!autoRun) { play('bonk'); toast(present(c).length ? 'Everyone is already in a group. Click "Start over" to make new groups.' : 'No students are marked present.', 'warn'); }
+    return false;
+  }
+  if (wheels.length !== 1) layoutWheels(false);
+  const quick = !!perMs;
+  // A normal quick spin takes about 2.8 s of simulated time; play it back fast enough to fit the budget.
+  const T = quick ? 2 : fast ? 2 : Math.min(S().spinSeconds, 5);
+  const speed = quick ? Math.max(1, Math.min(12, 2800 / Math.max(150, perMs * 0.55))) : 1;
+  const [idx] = await spinCore([Math.floor(rand() * wheelNames.length)], [T], { speed });
+  const student = wheelNames[idx];
+  play('ding');
+  const elig = eligibleGroups(c), gi = elig[Math.floor(rand() * elig.length)];
+  if (!quick) { await sleep(fast ? 60 : 380); await roulette(elig, gi, fast); }
+  else if (perMs > 1300) await roulette(elig, gi, true);
+  else { const card = document.querySelector(`#gbCards .gcard[data-i="${gi}"]`); if (card) { card.classList.remove('pick'); void card.offsetWidth; card.classList.add('pick'); } }
+  // Commit right away so the next spin can start while this name is still flying.
+  groupCfg(c).groups[gi].push(student.id); save();
+  inFlight.add(student.id);
+  const flight = flyChip(student, gi, true, true, quick ? Math.max(240, Math.min(520, perMs * 0.45)) : undefined)
+    .then(() => { inFlight.delete(student.id); flights.delete(flight); renderBoard(student.id); });
+  flights.add(flight);
+  if (!quick) await flight;
+  busy = false; clearWheelHighlights(); setSpinButton(false);
+  if (quick && layoutAnimFast) layoutAnimFast(perMs);
+  renderBoard(); renderRoster(); syncWheel(true); updateStats();
+  if (!pool(c).length) { await Promise.all([...flights]); renderBoard(); groupsComplete(); }
+  return true;
+}
+// Shorter slice-collapse animation while placing quickly.
+let fastCollapseMs = 0;
+function layoutAnimFast(perMs) { fastCollapseMs = Math.max(120, Math.min(750, perMs * 0.4)); }
+// Places the whole class within about 14 seconds, however many students there are.
+const AUTO_BUDGET_MS = 14000;
+async function placeAllWithSpins() {
+  if (autoRun) { autoRun = false; updateGroupButtons(); return; }
+  if (busy || !isGroups()) return;
+  autoRun = true; updateGroupButtons();
+  const t0 = performance.now();
+  while (autoRun) {
+    const left = pool(cls()).length; if (!left) break;
+    const remaining = Math.max(1500, AUTO_BUDGET_MS - (performance.now() - t0));
+    const perMs = Math.min(2000, remaining / left);
+    const ok = await assignNext(true, perMs); if (!ok) break;
+  }
+  await Promise.all([...flights]);
+  autoRun = false; fastCollapseMs = 0; updateGroupButtons(); renderBoard();
+}
+async function placeEveryoneNow() {
+  if (busy || !isGroups()) return;
+  const c = cls(), g = cleanGroups(c); finishLayout(); syncWheel(false);
+  const left = shuffleArr(pool(c).slice()); if (!left.length) return;
+  busy = true; setSpinButton(true);
+  const moves = left.map(s => { const elig = eligibleGroups(c), gi = elig[Math.floor(rand() * elig.length)]; g.groups[gi].push(s.id); return [s, gi]; });
+  // fly them in a quick cascade, then show the finished groups
+  g.groups.forEach((a, i) => { g.groups[i] = a.filter(id => !moves.some(([s]) => s.id === id)); });
+  renderBoard();
+  const flights = [];
+  moves.forEach(([s, gi], k) => {
+    flights.push(sleep(Math.min(k, 40) * 55).then(async () => {
+      if (k < 40) await flyChip(s, gi, true);
+      groupCfg(c).groups[gi].push(s.id); renderBoard(s.id);
+    }));
+  });
+  await Promise.all(flights);
+  save(); busy = false; setSpinButton(false); renderRoster(); syncWheel(true); updateStats(); renderBoard();
+  groupsComplete();
+}
+function groupsComplete() {
+  const c = cls(), g = groupCfg(c);
+  const B = liveBus();
+  if (B) { SFX.win(B, B.c.currentTime + 0.05); if (S().applause) SFX.applause(B, B.c.currentTime + 0.5); }
+  if (S().confetti) confetti();
+  document.querySelectorAll('#gbCards .gcard').forEach((cd, i) => { cd.style.setProperty('--i', i); cd.classList.remove('done'); void cd.offsetWidth; cd.classList.add('done'); });
+  toast(`Everyone is in a group: ${plural(g.groups.length, 'group')}.`, 'ok');
+  state.history.push({ t: Date.now(), classId: c.id, cls: c.name, groups: true,
+    names: g.groups.map((ids, i) => `Group ${i + 1}: ` + ids.map(id => (c.students.find(s => s.id === id) || {}).name).filter(Boolean).join(', ')) });
+  save(); renderHistory(true);
+}
+async function startOver(askFirst = true) {
+  if (busy) return;
+  const c = cls();
+  if (askFirst && assignedIds(c).size) {
+    const ok = await ask({ title: 'Start over?', msg: 'Everyone will be taken out of their groups and put back on the wheel.', ok: 'Start over', danger: true });
+    if (!ok) return;
+  }
+  groupCfg(c).groups = []; cleanGroups(c); save(); boardKey = '';
+  renderBoard(); renderRoster(); syncWheel(true); updateStats(); play('riffle');
+}
+async function changeGroupSetting() {
+  const c = cls(), g = groupCfg(c), by = $('gBy').value, num = Math.max(1, Math.min(50, parseInt($('gNum').value, 10) || 1));
+  if (by === g.by && num === g.num) return;
+  if (assignedIds(c).size) {
+    const ok = await ask({ title: 'Change the groups?', msg: 'Changing the group size starts over. Everyone will be put back on the wheel.', ok: 'Change and start over', danger: true });
+    if (!ok) { $('gBy').value = g.by; $('gNum').value = g.num; return; }
+  }
+  g.by = by; g.num = num; g.groups = []; cleanGroups(c); save(); boardKey = '';
+  renderBoard(); renderRoster(); syncWheel(true); updateStats(); ui('tap');
+}
+$('gBy').onchange = changeGroupSetting;
+$('gNum').onchange = changeGroupSetting;
+$('gMinus').onclick = () => { $('gNum').value = Math.max(1, (parseInt($('gNum').value, 10) || 1) - 1); changeGroupSetting(); };
+$('gPlus').onclick = () => { $('gNum').value = Math.min(50, (parseInt($('gNum').value, 10) || 1) + 1); changeGroupSetting(); };
+$('autoBtn').onclick = placeAllWithSpins;
+$('instantBtn').onclick = placeEveryoneNow;
+$('restartBtn').onclick = () => startOver(true);
+$('gbCopy').onclick = () => {
+  const c = cls(), g = groupCfg(c);
+  const text = g.groups.map((ids, i) => `Group ${i + 1}: ` + ids.map(id => (c.students.find(s => s.id === id) || {}).name).filter(Boolean).join(', ')).join('\n');
+  const done = () => toast('Groups copied. Paste them anywhere.', 'ok');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done)); else fallbackCopy(text, done);
+};
+function fallbackCopy(text, done) {
+  const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+  try { document.execCommand('copy'); done(); } catch (e) { toast('Copying is not available in this browser.', 'warn'); } t.remove();
+}
+function setMode(mode, sound) {
+  if (busy) return;
+  if (autoRun) autoRun = false;
+  S().mode = mode; save();
+  document.body.classList.toggle('mode-groups', mode === 'groups');
+  document.body.classList.toggle('mode-custom', mode === 'custom');
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  placeModeThumb();
+  if (sound) ui('toggle', mode !== 'pick');
+  finishLayout(); slices = []; wheelNames = [];
+  wheels.forEach(w => { removeTag(w); w.hl = null; w.c = null; });
+  if (mode === 'groups') { cleanGroups(); boardKey = ''; renderBoard(); }
+  if (mode === 'custom') { renderWheelsEditor(); selectTab('wheelsPanel'); }
+  else if (document.querySelector('.tab.active').dataset.tab === 'wheelsPanel') selectTab('rosterPanel');
+  setSpinButton(false); renderRoster(); refreshWheel(false); layoutWheels(true);
+  setTimeout(() => { placeThumb(); queueSize(); }, 30);
+}
+function placeModeThumb() {
+  const on = document.querySelector('#modeSeg button.on'), th = document.querySelector('#modeSeg .seg-thumb'); if (!on || !th) return;
+  th.style.width = on.offsetWidth + 'px'; th.style.transform = `translateX(${on.offsetLeft - 3}px)`;
+}
+document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => { if (S().mode !== b.dataset.mode) setMode(b.dataset.mode, true); });
+
+
+/* ======================================================================
+   Custom wheels: several wheels, each with its own list
+   ====================================================================== */
+const PRESETS = {
+  colors: ['Color', ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple']],
+  num6: ['Number', ['1', '2', '3', '4', '5', '6']],
+  num10: ['Number', ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']],
+  yesno: ['Yes or no', ['Yes', 'No']],
+  letters: ['Letter', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')],
+  days: ['Day', ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']],
+  coin: ['Coin', ['Heads', 'Tails']],
+  rps: ['Rock, paper, scissors', ['Rock', 'Paper', 'Scissors']]
+};
+const newCustomWheel = (title, items = [], source = 'list') => ({ id: uid(), title, source, items });
+function defaultCustom() {
+  return { wheels: [newCustomWheel('Student', [], 'class'), newCustomWheel(...PRESETS.colors), newCustomWheel(...PRESETS.num6)] };
+}
+function customCfg() {
+  if (!state.custom || !Array.isArray(state.custom.wheels) || !state.custom.wheels.length) state.custom = defaultCustom();
+  return state.custom;
+}
+const wheelColor = i => GROUP_COLORS[(i * 3) % GROUP_COLORS.length];
+const colorProbe = document.createElement('canvas').getContext('2d');
+function namedColor(t) {
+  const s = String(t).trim().replace(/\s+/g, '').toLowerCase();
+  if (!/^[a-z]{3,20}$/.test(s)) return null;
+  colorProbe.fillStyle = '#010203'; colorProbe.fillStyle = s;
+  const v = colorProbe.fillStyle; return v !== '#010203' && v[0] === '#' ? v : null;
+}
+function customItems(cw) {
+  if (cw.source === 'class') return present(cls()).map(s => ({ id: s.id, name: s.name }));
+  return (cw.items || []).map(t => String(t).trim()).filter(Boolean).map((t, k) => ({ id: cw.id + ':' + k + ':' + t, name: t }));
+}
+function assignCustom() {
+  const cfg = customCfg();
+  wheels.forEach((w, i) => {
+    const cw = cfg.wheels[i]; if (!cw) return;
+    const names = customItems(cw), title = cw.title || `Wheel ${i + 1}`;
+    const key = cw.id + '|' + cw.source + '|' + names.map(n => n.id).join('\u0001') + '|' + S().palette;
+    if (!w.c || w.c.key !== key) {
+      const n = names.length, s = TAU / Math.max(1, n);
+      const sl = stableSlices(names, i * 3);
+      // Items that name a color (Red, Blue, Gold...) are painted in that color.
+      sl.forEach(x => { const c = namedColor(x.s.name); if (c) x.c0 = x.c1 = hexRgb(c); });
+      w.c = { names, slices: sl, P: makePhysics(n), key, title, source: cw.source };
+      if (!w.spin) { w.ws.th = -Math.PI / 2 - s / 2 - ((i * 2) % Math.max(1, n)) * s; w.ws.ph = 0; w.ws.pw = 0; }
+    } else { w.c.title = title; w.c.source = cw.source; }
+  });
+  if (!busy) showCaptions();
+  markDirty();
+}
+function syncCustom() {
+  if (busy) return;
+  if (wheels.length !== wheelCount()) layoutWheels(true); else assignCustom();
+  updateStats(); updateWheelCounts();
+}
+async function spinCustom() {
+  syncCustom();
+  const empty = wheels.find(w => !w.c || !w.c.names.length);
+  if (empty) {
+    play('bonk');
+    toast(empty.c && empty.c.source === 'class' ? `"${empty.c.title}" uses the students in ${cls().name}, and there aren't any yet. Add them in the Students tab.`
+      : `"${empty.c ? empty.c.title : 'A wheel'}" has no items yet. Add some in the Wheels tab.`, 'warn');
+    return;
+  }
+  const T = S().spinSeconds;
+  const targets = wheels.map(w => Math.floor(rand() * w.c.names.length));
+  const durations = wheels.map(() => wheels.length === 1 ? T : T * (0.8 + 0.4 * rand()));
+  const res = await spinCore(targets, durations);
+  const picks = res.map((idx, i) => ({ title: wheels[i].c.title, name: wheels[i].c.names[idx].name, color: wheelColor(i) }));
+  const B = liveBus();
+  if (B) { SFX.win(B, B.c.currentTime + 0.01); if (S().applause) SFX.applause(B, B.c.currentTime + 0.45); }
+  if (S().confetti) confetti();
+  setTimeout(() => {
+    const c = cls();
+    state.history.push({ t: Date.now(), classId: c.id, cls: c.name, custom: true, names: picks.map(p => `${p.title}: ${p.name}`) });
+    if (state.history.length > 3000) state.history.splice(0, state.history.length - 3000);
+    save(); renderHistory(true); showCombo(picks);
+  }, reduceMotion ? 300 : (wheels.length > 1 ? 1300 : 1000));
+}
+function showCombo(picks) {
+  const box = $('winnerNames'); box.innerHTML = '';
+  const k = picks.length;
+  const size = k === 1 ? 'clamp(56px, 11vw, 160px)' : k === 2 ? 'clamp(42px, 7.5vw, 112px)' : k === 3 ? 'clamp(36px, 5.6vw, 88px)' : 'clamp(26px, 3.8vw, 60px)';
+  picks.forEach((p, i) => {
+    const el = document.createElement('div'); el.className = 'citem'; el.style.setProperty('--i', i); el.style.setProperty('--wc', p.color);
+    const t = document.createElement('div'); t.className = 'ctitle'; t.textContent = p.title;
+    const n = document.createElement('div'); n.className = 'cname'; n.textContent = p.name; n.style.fontSize = size;
+    el.append(t, n); box.appendChild(el);
+  });
+  $('winnerKicker').textContent = k > 1 ? 'Result' : picks[0].title;
+  $('winnerSub').textContent = k > 1 ? picks.map(p => p.name).join('  ·  ') : '';
+  $('winHint').innerHTML = `Press <span class="kbd">Space</span> to spin again or <span class="kbd">Esc</span> when you're done.`;
+  pending = null;
+  const ov = $('winnerOverlay'); ov.classList.remove('exit-remove', 'exit-keep'); ov.scrollTop = 0; ov.classList.add('show');
+  setTimeout(() => $('againBtn').focus({ preventScroll: true }), 60);
+}
+function closeCombo(again) {
+  if (!$('winnerOverlay').classList.contains('show') || ending) return;
+  ending = true; play(again ? 'pop' : 'keep');
+  closeWinner('exit-keep');
+  setTimeout(() => { ending = false; if (again) spin(); }, reduceMotion ? 50 : 380);
+}
+$('againBtn').onclick = () => closeCombo(true);
+$('doneBtn').onclick = () => closeCombo(false);
+
+/* ---- the Wheels tab: edit each wheel's name and list ---- */
+let editTimer = null;
+function renderWheelsEditor(focusLast) {
+  const cfg = customCfg(), box = $('wheelCards'); box.innerHTML = '';
+  cfg.wheels.forEach((cw, i) => {
+    const card = document.createElement('div'); card.className = 'wcard'; card.style.setProperty('--wc', wheelColor(i)); card.style.setProperty('--i', i);
+    const head = document.createElement('div'); head.className = 'wc-head';
+    const num = document.createElement('span'); num.className = 'wc-num'; num.textContent = i + 1;
+    const title = document.createElement('input'); title.type = 'text'; title.className = 'wc-title'; title.maxLength = 40; title.value = cw.title; title.placeholder = `Wheel ${i + 1}`;
+    title.setAttribute('aria-label', 'Wheel name');
+    title.oninput = () => { cw.title = title.value.trim(); clearTimeout(editTimer); editTimer = setTimeout(() => { save(); assignCustom(); updateStats(); }, 250); };
+    const x = document.createElement('button'); x.className = 'x'; x.innerHTML = ICON('x'); x.title = 'Remove this wheel';
+    x.onclick = () => {
+      if (busy) return;
+      if (cfg.wheels.length === 1) { toast('You need at least one wheel.', 'warn'); return; }
+      cfg.wheels.splice(i, 1); save(); ui('tap'); renderWheelsEditor(); wheels.forEach(w => { w.c = null; removeTag(w); }); syncCustom();
+    };
+    head.append(num, title, x);
+    const src = document.createElement('select'); src.className = 'wc-src'; src.setAttribute('aria-label', 'What goes on this wheel');
+    src.innerHTML = '<option value="list">Items I type</option><option value="class">Students in this class</option>';
+    src.value = cw.source;
+    const ta = document.createElement('textarea'); ta.className = 'wc-items'; ta.rows = 4; ta.placeholder = 'One item per line, for example:\nBob\nBlue\n3';
+    ta.value = (cw.items || []).join('\n'); ta.style.display = cw.source === 'class' ? 'none' : '';
+    ta.setAttribute('aria-label', 'Items on this wheel');
+    const count = document.createElement('div'); count.className = 'hint wc-count';
+    ta.oninput = () => { clearTimeout(editTimer); editTimer = setTimeout(() => { cw.items = parseNames(ta.value); save(); syncCustom(); }, 300); };
+    src.onchange = () => {
+      cw.source = src.value; ta.style.display = cw.source === 'class' ? 'none' : '';
+      if (cw.source === 'class' && /^Wheel \d+$/.test(cw.title)) { cw.title = 'Student'; title.value = 'Student'; }
+      save(); ui('tap'); syncCustom();
+    };
+    card.append(head, src, ta, count); box.appendChild(card);
+    if (focusLast && i === cfg.wheels.length - 1) setTimeout(() => (cw.source === 'class' ? title : ta).focus(), 60);
+  });
+  updateWheelCounts();
+}
+function updateWheelCounts() {
+  const cfg = customCfg();
+  document.querySelectorAll('#wheelCards .wcard').forEach((card, i) => {
+    const cw = cfg.wheels[i]; if (!cw) return;
+    const n = customItems(cw).length;
+    card.querySelector('.wc-count').textContent = cw.source === 'class'
+      ? `Uses the ${plural(n, 'student')} marked present in ${cls().name}.`
+      : n ? `${plural(n, 'item')} on this wheel. Repeat an item to make it more likely.` : 'No items yet.';
+  });
+  $('wheelCountLbl').textContent = `${cfg.wheels.length} of ${MAX_WHEELS}`;
+  $('addWheelBtn').disabled = cfg.wheels.length >= MAX_WHEELS;
+  $('presetSel').disabled = cfg.wheels.length >= MAX_WHEELS;
+}
+function addCustomWheel(title, items, source) {
+  const cfg = customCfg();
+  if (cfg.wheels.length >= MAX_WHEELS) { toast(`You can have up to ${MAX_WHEELS} wheels.`, 'warn'); return; }
+  cfg.wheels.push(newCustomWheel(title, items, source)); save(); play('pop');
+  renderWheelsEditor(true); syncCustom();
+}
+$('addWheelBtn').onclick = () => addCustomWheel(`Wheel ${customCfg().wheels.length + 1}`, []);
+$('presetSel').onchange = () => { const p = PRESETS[$('presetSel').value]; $('presetSel').value = ''; if (p) addCustomWheel(p[0], p[1].slice()); };
+
+/* ======================================================================
+   Timer with progress ring
+   ====================================================================== */
+const timer = { total: 60, left: 60, running: false, endAt: 0, iv: null, lastSec: -1 };
+const RING = 2 * Math.PI * 54;
+$('timerProg').style.strokeDasharray = RING;
+const fmtClock = s => { s = Math.ceil(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function renderTimer() {
+  $('timerDigits').textContent = fmtClock(timer.left);
+  $('timerProg').style.strokeDashoffset = RING * (1 - clamp01(timer.left / timer.total));
+  const ov = $('timerOverlay');
+  ov.classList.toggle('warn', timer.left <= Math.min(10, timer.total * 0.34) && timer.left > 5);
+  ov.classList.toggle('danger', timer.left <= 5 && timer.left > 0);
+  $('tStart').innerHTML = timer.running ? ICON('pause') + 'Pause' : timer.left <= 0 ? ICON('reset') + 'Start again' : ICON('play') + 'Start';
+  const pill = $('timerPill');
+  pill.classList.toggle('show', timer.running && !ov.classList.contains('show'));
+  pill.innerHTML = ICON('timer') + fmtClock(timer.left);
+}
+function setTimer(sec) { stopTimer(); timer.total = timer.left = Math.max(1, sec); $('timerOverlay').classList.remove('done'); renderTimer(); }
+function startTimer() {
+  if (timer.left <= 0) timer.left = timer.total;
+  $('timerOverlay').classList.remove('done');
+  timer.running = true; timer.endAt = performance.now() + timer.left * 1000; timer.lastSec = Math.ceil(timer.left);
+  clearInterval(timer.iv); timer.iv = setInterval(timerTick, 100); renderTimer();
+}
+function stopTimer() { timer.running = false; clearInterval(timer.iv); renderTimer(); }
+function timerTick() {
+  timer.left = Math.max(0, (timer.endAt - performance.now()) / 1000);
+  const sec = Math.ceil(timer.left);
+  if (sec !== timer.lastSec) {
+    timer.lastSec = sec;
+    if (sec > 0 && sec <= 10) play('tick', sec % 2 === 0);
+    if (sec > 0 && sec <= 5) { const d = $('timerDigits'); d.classList.add('beat'); setTimeout(() => d.classList.remove('beat'), 180); }
+  }
+  if (timer.left <= 0) { stopTimer(); play('timerDone'); $('timerOverlay').classList.add('show', 'done'); }
+  renderTimer();
+}
+function openTimer(autoStart) {
+  if (autoStart || (!timer.running && timer.left <= 0)) setTimer(S().timerSeconds);
+  $('timerOverlay').classList.add('show'); renderTimer();
+  if (autoStart) startTimer();
+}
+[['15 sec', 15], ['30 sec', 30], ['1 min', 60], ['2 min', 120], ['3 min', 180], ['5 min', 300]].forEach(([l, s]) => {
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = l; b.onclick = () => { setTimer(s); ui('tap'); }; $('timerPresets').appendChild(b);
+});
+$('timerBtn').onclick = () => openTimer(false);
+$('tStart').onclick = () => { if (timer.running) { timer.left = Math.max(0, (timer.endAt - performance.now()) / 1000); stopTimer(); } else startTimer(); ui('tap'); };
+$('tReset').onclick = () => { setTimer(timer.total); ui('tap'); };
+$('tPlus').onclick = () => adjustTimer(15);
+$('tMinus').onclick = () => adjustTimer(-15);
+function adjustTimer(d) {
+  ui('tap');
+  if (timer.running) { timer.endAt = Math.max(performance.now() + 1000, timer.endAt + d * 1000); timer.total = Math.max(timer.total, (timer.endAt - performance.now()) / 1000); timerTick(); }
+  else { timer.left = Math.max(1, Math.ceil(timer.left) + d); timer.total = timer.left; $('timerOverlay').classList.remove('done'); renderTimer(); }
+}
+$('tClose').onclick = () => { $('timerOverlay').classList.remove('show', 'done'); renderTimer(); };
+$('timerPill').onclick = () => { $('timerOverlay').classList.add('show'); renderTimer(); };
+
+/* ======================================================================
+   Full screen
+   ====================================================================== */
+function setProjector(on) {
+  document.body.classList.toggle('projector', on);
+  $('projBtn').innerHTML = on ? ICON('shrink') + '<span class="long">Exit full screen</span><span class="short">Exit</span>' : ICON('expand') + '<span class="long">Full screen</span><span class="short">Full</span>';
+  try {
+    if (on && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  } catch (e) {}
+}
+$('projBtn').onclick = () => setProjector(!document.body.classList.contains('projector'));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('projector')) setProjector(false); });
+
+/* ======================================================================
+   Save into this file
+   ====================================================================== */
+let fileHandle = null, fileTimer = null;
+function buildAppFile() {
+  const json = JSON.stringify(state).replace(/</g, '\\u003c');
+  return PAGE_SOURCE.replace(/(<script id="savedData" type="application\/json">)[\s\S]*?(<\/script>)/, (m, a, b) => a + json + b);
+}
+function setSaveStatus(msg) { $('saveStatus').textContent = msg; }
+async function writeFile() {
+  const w = await fileHandle.createWritable(); await w.write(buildAppFile()); await w.close();
+  setSaveStatus(`Saved into "${fileHandle.name}" at ${new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}. Changes now save into it automatically.`);
+}
+async function saveIntoFile() {
+  if (window.showSaveFilePicker) {
+    try {
+      if (!fileHandle) fileHandle = await window.showSaveFilePicker({ suggestedName: 'Name Wheel.html', types: [{ description: 'Name Wheel', accept: { 'text/html': ['.html'] } }] });
+      await writeFile(); toast('Your classes are saved into the file.', 'ok'); play('pop');
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      fileHandle = null; setSaveStatus('Could not save into that file. Try again and choose the Name Wheel file.');
+    }
+  } else {
+    download('Name Wheel.html', buildAppFile(), 'text/html');
+    setSaveStatus('A new copy of Name Wheel with your classes was downloaded. Use it in place of the old file.');
+    toast('Downloaded a copy of Name Wheel with your classes inside.', 'ok');
+  }
+}
+function scheduleFileSave() {
+  if (!fileHandle) return;
+  clearTimeout(fileTimer);
+  fileTimer = setTimeout(() => writeFile().catch(() => { fileHandle = null; setSaveStatus('Automatic saving into the file stopped. Click Save to turn it back on.'); }), 1200);
+}
+$('saveFileBtn').onclick = saveIntoFile;
+
+/* ======================================================================
+   Automatic updates. The newest version lives on GitHub Pages; when online
+   the app downloads it once, keeps it for offline use and switches to it.
+   ====================================================================== */
+const UPDATE_BASE = window.NW_UPDATE_BASE || 'https://abcghfyre.github.io/name-wheel/';
+const APP_VERSION = window.NW_VERSION || '0';
+const onUpdateHost = /^https?:/.test(location.protocol) && location.href.startsWith(UPDATE_BASE);
+let updChecking = false, updLastCheck = 0;
+function cachedUpdate() { try { return JSON.parse(localStorage.getItem('nameWheel.app') || 'null'); } catch (e) { return null; } }
+function setVerLine(msg) { $('verLine').textContent = `Version ${APP_VERSION}` + (msg ? ` · ${msg}` : ''); }
+let updReadyTimer = null;
+function showUpdateReady(v) {
+  const pill = $('updPill'), btn = $('updRestart');
+  setVerLine(`version ${v} downloaded, it will be used next time`);
+  if (pill.classList.contains('show')) return;
+  // Give the browser a moment to store the download before offering a restart.
+  $('updText').textContent = 'Getting the update ready…'; btn.disabled = true;
+  pill.classList.add('show');
+  clearTimeout(updReadyTimer);
+  updReadyTimer = setTimeout(() => { $('updText').textContent = `Name Wheel ${v} is ready`; btn.disabled = false; }, 1500);
+}
+async function checkForUpdate(manual) {
+  if (onUpdateHost) { if (manual) toast('You are using the online version, which is always the newest.', 'ok'); return; }
+  if (!manual && !S().autoUpdate) return;
+  if (updChecking) return;
+  if (!navigator.onLine) { if (manual) toast("You're offline. Name Wheel checks for updates when you're online.", 'warn'); return; }
+  updChecking = true; updLastCheck = Date.now();
+  if (manual) setVerLine('checking…');
+  try {
+    const r = await fetch(UPDATE_BASE + 'version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('version ' + r.status);
+    const info = await r.json(), latest = String(info.version || '');
+    const cached = cachedUpdate(), have = cached && nwNewer(cached.v, APP_VERSION) ? cached.v : APP_VERSION;
+    if (!latest || !nwNewer(latest, have)) {
+      if (cached && cached.v === have && have !== APP_VERSION) showUpdateReady(have);
+      else { setVerLine('up to date'); if (manual) toast(`You have the newest version (${APP_VERSION}).`, 'ok'); }
+      return;
+    }
+    const h = await fetch(UPDATE_BASE + 'index.html?t=' + Date.now(), { cache: 'no-store' });
+    const html = await h.text();
+    // Only keep a complete Name Wheel page of the version we were told about.
+    if (!h.ok || html.length < 50000 || !html.includes('id="savedData"') || !html.includes(`window.NW_VERSION = '${latest}'`)) throw new Error('bad download');
+    localStorage.setItem('nameWheel.app', JSON.stringify({ v: latest, html, at: Date.now(), notes: info.notes || '' }));
+    showUpdateReady(latest);
+    if (manual) toast(`Version ${latest} downloaded. Restart to use it.`, 'ok');
+  } catch (e) {
+    setVerLine(manual ? "couldn't check right now" : '');
+    if (manual) toast("Couldn't check for updates right now. Try again later.", 'warn');
+  } finally { updChecking = false; }
+}
+$('checkUpdBtn').onclick = () => checkForUpdate(true);
+$('updRestart').onclick = () => {
+  if (busy) { toast('Finish the spin first, then restart.', 'warn'); return; }
+  const c = cachedUpdate();
+  if (c) { try { sessionStorage.setItem('nameWheel.expect', c.v); } catch (e) {} try { window.name = 'nwUpdate:' + JSON.stringify(c); } catch (e) {} }
+  location.reload();
+};
+$('updLater').onclick = () => $('updPill').classList.remove('show');
+window.addEventListener('online', () => setTimeout(() => checkForUpdate(false), 2000));
+setInterval(() => { if (Date.now() - updLastCheck > 3 * 3600e3) checkForUpdate(false); }, 10 * 60e3);
+
+/* ======================================================================
+   Settings and small UI behaviours
+   ====================================================================== */
+function placeThumb() {
+  const on = document.querySelector('#afterSeg .seg-btns button.on'), th = document.querySelector('#afterSeg .seg-thumb'); if (!on || !th) return;
+  th.style.width = on.offsetWidth + 'px'; th.style.transform = `translateX(${on.offsetLeft - 3}px)`;
+}
+function setAfterPick(v, sound) {
+  S().afterPick = v; save();
+  document.querySelectorAll('#afterSeg .seg-btns button').forEach(b => b.classList.toggle('on', b.dataset.after === v));
+  $('sAfter').value = v; placeThumb();
+  if (sound) ui('toggle', v === 'remove');
+}
+document.querySelectorAll('#afterSeg .seg-btns button').forEach(b => b.onclick = () => setAfterPick(b.dataset.after, true));
+function fillRange(el) { el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
+function bindSettings() {
+  const s = S();
+  const chk = (id, key, after) => { $(id).checked = !!s[key]; $(id).onchange = () => { s[key] = $(id).checked; save(); ui('toggle', s[key]); after && after(); }; };
+  setAfterPick(s.afterPick); $('sAfter').onchange = () => setAfterPick($('sAfter').value, true);
+  chk('sNoRepeat', 'noRepeat');
+  chk('sMystery', 'mystery', () => { faceKey = ''; markDirty(); });
+  chk('sSound', 'sound');
+  chk('sApplause', 'applause');
+  chk('sUiSounds', 'uiSounds');
+  chk('sConfetti', 'confetti');
+  chk('sAutoTimer', 'autoTimer');
+  chk('sAutoUpdate', 'autoUpdate', () => { if (S().autoUpdate) checkForUpdate(false); });
+  $('sSpin').value = s.spinSeconds; $('sSpinVal').textContent = s.spinSeconds + ' seconds'; fillRange($('sSpin'));
+  $('sSpin').oninput = () => { s.spinSeconds = +$('sSpin').value; $('sSpinVal').textContent = s.spinSeconds + ' seconds'; fillRange($('sSpin')); save(); };
+  $('sVolume').value = s.volume; fillRange($('sVolume'));
+  $('sVolume').oninput = () => { s.volume = +$('sVolume').value; fillRange($('sVolume')); save(); };
+  $('sVolume').onchange = () => play('clack', 0.9);
+  $('sTimerLen').value = String(s.timerSeconds); $('sTimerLen').onchange = () => { s.timerSeconds = +$('sTimerLen').value; save(); if (!timer.running) setTimer(s.timerSeconds); };
+  $('sTheme').value = s.theme; $('sTheme').onchange = () => { s.theme = $('sTheme').value; save(); applyTheme(); };
+  $('sPalette').value = s.palette; $('sPalette').onchange = () => { s.palette = $('sPalette').value; save(); recolor(); };
+  const pc = $('pickCount'); pc.innerHTML = '';
+  for (let i = 1; i <= MAX_WHEELS; i++) { const o = document.createElement('option'); o.value = i; o.textContent = plural(i, 'student'); pc.appendChild(o); }
+  pc.value = s.pickCount; pc.onchange = () => { s.pickCount = +pc.value; save(); layoutWheels(true); ui('tap'); };
+}
+function applyTheme() { document.body.classList.toggle('light', S().theme === 'light'); faceKey = ''; rimKey = ''; setTimeout(markDirty, 460); markDirty(); }
+$('testSoundBtn').onclick = () => {
+  const B = liveBus(); if (!B) { toast('Sound effects are turned off.', 'warn'); return; }
+  const t = B.c.currentTime + 0.02;
+  for (let i = 0; i < 6; i++) SFX.clack(B, t + i * (0.09 + i * 0.03), 0.9 - i * 0.1);
+  SFX.win(B, t + 1.1); if (S().applause) SFX.applause(B, t + 1.55);
+};
+$('wipeBtn').onclick = async () => {
+  const ok = await ask({ title: 'Delete all data?', msg: 'This deletes every class, student list, selection history and setting saved on this computer. It cannot be undone.', ok: 'Delete all data', danger: true });
+  if (!ok) return; state = freshState(); save(); bindSettings(); applyTheme(); renderAll({ reset: true }); toast('All data deleted.', 'ok');
+};
+
+function placeInk() {
+  const t = document.querySelector('.tab.active'), ink = $('tabInk'); if (!t) return;
+  const w = t.offsetWidth * 0.62; ink.style.width = w + 'px'; ink.style.transform = `translateX(${t.offsetLeft + (t.offsetWidth - w) / 2}px)`;
+}
+function selectTab(id) {
+  const t = document.querySelector(`.tab[data-tab="${id}"]`); if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === id));
+  requestAnimationFrame(placeInk);
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { if (!t.classList.contains('active')) { selectTab(t.dataset.tab); ui('tap'); } });
+// Ripple from the pointer on every button
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.btn, .icon'); if (!b || b.disabled || reduceMotion) return;
+  const r = b.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2.2, sp = document.createElement('span');
+  sp.className = 'ripple'; sp.style.width = sp.style.height = size + 'px';
+  sp.style.left = (e.clientX - r.left - size / 2) + 'px'; sp.style.top = (e.clientY - r.top - size / 2) + 'px';
+  b.appendChild(sp); setTimeout(() => sp.remove(), 650);
+});
+
+/* ======================================================================
+   Keyboard and start-up
+   ====================================================================== */
+$('spinBtn').onclick = spin;
+// Tap the wheel, or flick it, to spin.
+let flick = null, skipClick = false;
+wheel.addEventListener('pointerdown', e => { flick = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+wheel.addEventListener('pointerup', e => {
+  if (!flick) return; const dx = e.clientX - flick.x, dy = e.clientY - flick.y, dt = performance.now() - flick.t; flick = null;
+  if (Math.hypot(dx, dy) > 36 && dt < 700) { skipClick = true; spin(); }
+});
+wheel.addEventListener('click', () => { if (skipClick) { skipClick = false; return; } spin(); });
+
+/* ======================================================================
+   Compact layout for phones, tablets and vertical screens
+   ====================================================================== */
+const sideModeHome = $('modeSeg').parentNode, sideModeNext = $('modeSeg').nextSibling;
+function updateCompact() {
+  const compact = innerWidth < 860 || (innerHeight > innerWidth * 1.08 && innerWidth < 1200);
+  const was = document.body.classList.contains('compact');
+  document.body.classList.toggle('compact', compact);
+  document.body.classList.toggle('low', compact && innerHeight < 520);
+  // In compact mode the Pick students / Make groups switch lives on the main screen.
+  const seg = $('modeSeg');
+  if (compact && seg.parentNode !== $('topbar')) $('topbar').insertBefore(seg, $('menuBtn').nextSibling);
+  if (!compact && seg.parentNode !== sideModeHome) sideModeHome.insertBefore(seg, sideModeNext);
+  if (!compact) closeSheet();
+  if (compact !== was) requestAnimationFrame(() => { placeModeThumb(); placeThumb(); placeInk(); queueSize(); });
+}
+function openSheet() { document.body.classList.add('sheet-open'); ui('tap'); setTimeout(() => { placeInk(); }, 30); }
+function closeSheet() { document.body.classList.remove('sheet-open', 'dragging'); document.body.style.removeProperty('--drag'); }
+$('menuBtn').onclick = openSheet;
+$('sheetClose').onclick = closeSheet;
+$('scrim').onclick = closeSheet;
+let sheetDrag = null;
+$('sheetHandle').addEventListener('pointerdown', e => { if (e.target.closest('button')) return; sheetDrag = { y: e.clientY }; document.body.classList.add('dragging'); $('sheetHandle').setPointerCapture(e.pointerId); });
+$('sheetHandle').addEventListener('pointermove', e => { if (!sheetDrag) return; document.body.style.setProperty('--drag', Math.max(0, e.clientY - sheetDrag.y) + 'px'); });
+$('sheetHandle').addEventListener('pointerup', e => {
+  if (!sheetDrag) return; const d = e.clientY - sheetDrag.y; sheetDrag = null;
+  document.body.classList.remove('dragging'); document.body.style.removeProperty('--drag');
+  if (d > 90) closeSheet();
+});
+window.addEventListener('resize', updateCompact);
+function anyOverlay() { return [...document.querySelectorAll('.overlay')].some(o => o.classList.contains('show')); }
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveIntoFile(); return; }
+  if ($('askOverlay').classList.contains('show')) { if (e.key === 'Escape') closeAsk(null); return; }
+  const el = document.activeElement, tag = (el && el.tagName) || '';
+  const typing = /INPUT|TEXTAREA|SELECT/.test(tag) && !(el.type === 'checkbox' || el.type === 'range');
+  const win = $('winnerOverlay').classList.contains('show');
+  if (e.key === 'Escape') {
+    if (win) { if (isCustom()) closeCombo(false); return; }
+    if (document.body.classList.contains('sheet-open')) { closeSheet(); return; }
+    if ($('timerOverlay').classList.contains('show')) $('tClose').click();
+    else if (document.body.classList.contains('projector')) setProjector(false);
+    return;
+  }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (win && isCustom()) {
+    if (k === ' ' || k === 'enter') { e.preventDefault(); closeCombo(true); }
+    else if (k === 't') $('winTimerBtn').click();
+    return;
+  }
+  if (win) {
+    if (k === ' ' || k === 'enter') { e.preventDefault(); endTurn(S().afterPick); }
+    else if (k === 'r') endTurn('remove'); else if (k === 'k') endTurn('keep');
+    else if (k === 'a' && $('notHereBtn').style.display !== 'none') absentAndRespin();
+    else if (k === 't') $('winTimerBtn').click();
+    return;
+  }
+  if (k === ' ' || k === 'enter') {
+    if (el && el.tagName === 'BUTTON' && k === 'enter') return;
+    e.preventDefault();
+    if ($('timerOverlay').classList.contains('show')) $('tStart').click(); else if (!anyOverlay()) spin();
+  }
+  else if (busy) return;
+  else if (k === 'f' && !anyOverlay()) setProjector(!document.body.classList.contains('projector'));
+  else if (k === 'g' && !anyOverlay()) setMode(isGroups() ? 'pick' : 'groups', true);
+  else if (k === 't') openTimer(false);
+});
+
+function renderAll(opts = {}) {
+  if (autoRun) autoRun = false;
+  renderClasses(); renderRoster(opts); renderHistory();
+  if (opts.reset) { finishLayout(); slices = []; wheelNames = []; clearWheelHighlights(); }
+  if (isGroups()) renderBoard();
+  if (isCustom()) { wheels.forEach(w => { w.c = null; }); renderWheelsEditor(); }
+  refreshWheel(!opts.reset);
+}
+
+const loadedFrom = load();
+updateCompact();
+document.body.classList.toggle('mode-groups', S().mode === 'groups');
+document.body.classList.toggle('mode-custom', S().mode === 'custom');
+if (S().mode === 'custom') { renderWheelsEditor(); selectTab('wheelsPanel'); }
+document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === S().mode));
+bindSettings(); applyTheme(); setTimer(S().timerSeconds); renderAll({ reset: true });
+new ResizeObserver(queueSize).observe($('wheelWrap'));
+window.addEventListener('resize', () => { placeInk(); placeThumb(); placeModeThumb(); });
+sizeWheel(); placeInk(); placeThumb(); placeModeThumb();
+if (!reduceMotion) introT0 = performance.now();
+requestAnimationFrame(loop);
+setTimeout(() => { document.body.classList.remove('intro'); placeInk(); placeThumb(); placeModeThumb(); }, 1700);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { placeInk(); placeThumb(); placeModeThumb(); faceKey = ''; markDirty(); });
+if (loadedFrom === 'new' || !cls().students.length) setTimeout(() => {
+  toast(`Welcome! Add your students ${listHint()} to get started.`);
+  if (!document.body.classList.contains('compact')) { selectTab('rosterPanel'); $('addNames').focus({ preventScroll: true }); }
+}, 1100);
+// Started fine: clear the failed-start counter, say if we just updated, then look for updates.
+try { localStorage.removeItem('nameWheel.boot'); } catch (e) {}
+setVerLine(onUpdateHost ? 'online version' : '');
+try {
+  const upd = sessionStorage.getItem('nameWheel.updated');
+  if (upd === APP_VERSION) { sessionStorage.removeItem('nameWheel.updated'); setTimeout(() => toast(`Name Wheel was updated to version ${APP_VERSION}.`, 'ok'), 1800); }
+} catch (e) {}
+// If a restart was meant to bring a newer version but didn't, fetch it again right away.
+let expectV = null; try { expectV = sessionStorage.getItem('nameWheel.expect'); sessionStorage.removeItem('nameWheel.expect'); } catch (e) {}
+setTimeout(() => checkForUpdate(false), expectV && nwNewer(expectV, APP_VERSION) ? 300 : 4000);
+if (loadedFrom === 'file') setSaveStatus('Your classes were loaded from this file. Click Save to keep saving changes into it.');
+
+</script>
+</body>
+</html>
