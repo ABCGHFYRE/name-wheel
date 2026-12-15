@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a1020">
 <title>Name Wheel</title>
 <script id="savedData" type="application/json">null</script>
-<script>window.NW_VERSION = '2026.12.14.2';</script>
+<script>window.NW_VERSION = '2026.12.14.3';</script>
 <script>
 // Automatic updates: if a newer version was downloaded earlier, run it instead of this one.
 // Classes saved inside this file are carried into the newer version.
@@ -235,6 +235,40 @@
   .keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; font-size: 13px; color: var(--muted); align-items: center; }
   .kbd { display: inline-block; min-width: 24px; text-align: center; border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px;
          font-size: 11.5px; font-weight: 700; color: var(--text); background: var(--panel2); }
+  .rosterActions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 7px; }
+  .rosterActions .btn { padding: 0 8px; font-size: 13px; }
+  #menu { position: fixed; z-index: 45; min-width: 230px; background: var(--panel); border: 1px solid var(--line2); border-radius: 14px; padding: 6px;
+          box-shadow: 0 18px 50px rgba(0,0,0,.35); display: flex; flex-direction: column; opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.97);
+          transform-origin: top right; transition: opacity .16s var(--swift), transform .22s var(--ease), visibility 0s linear .2s; }
+  #menu.show { opacity: 1; visibility: visible; transform: none; transition: opacity .16s var(--swift), transform .22s var(--ease), visibility 0s; }
+  #menu.up { transform-origin: bottom right; }
+  #menu button { display: flex; align-items: center; gap: 10px; background: none; border: 0; border-radius: 9px; padding: 9px 11px; font-size: 14px; font-weight: 600; text-align: left; }
+  #menu button:hover, #menu button:focus-visible { background: var(--raise); outline: none; }
+  #menu button.danger { color: var(--danger); }
+  #menu button .i { width: 17px; height: 17px; color: var(--muted); }
+  #menu button.danger .i { color: var(--danger); }
+  #menu hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
+  #histSeg .seg-btns button { flex: 1; justify-content: center; }
+  .tot { display: grid; grid-template-columns: minmax(0,1fr) 92px 26px; align-items: center; gap: 10px; padding: 7px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .tot .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tot .bar { height: 7px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .tot .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent2), var(--accent)); transform-origin: left; animation: grow .6s var(--ease) both; }
+  @keyframes grow { from { transform: scaleX(0); } }
+  .tot b { text-align: right; font-variant-numeric: tabular-nums; }
+  .tot.zero b { color: var(--accent); }
+  .order-card { width: min(760px, 94vw); }
+  .order-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  #orderList { list-style: none; counter-reset: o; columns: 2 220px; column-gap: 26px; overflow: auto; }
+  #orderList li { counter-increment: o; display: flex; align-items: center; gap: 12px; padding: 7px 4px; font-size: 18px; font-weight: 600; break-inside: avoid;
+                  border-bottom: 1px solid var(--line); animation: rowIn .4s var(--ease) both; animation-delay: calc(var(--k) * 18ms); }
+  #orderList li::before { content: counter(o); min-width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 14px; font-weight: 800;
+                          background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+  #apartN:empty { display: none; }
+  #apartBtn { height: 38px; padding: 0 12px; font-size: 13px; }
+  body.compact #apartBtn { width: 40px; padding: 0; flex: none; gap: 0; } body.compact #apartBtn #apartN { position: absolute; top: 2px; right: 2px; padding: 0 5px; font-size: 10px; }
+  #apartN { font-size: 11px; font-weight: 800; background: var(--accent); color: var(--accentText); border-radius: 999px; padding: 1px 7px; }
+  .hitem .lines { white-space: pre-line; }
+  body:has(.overlay.show) #toast { bottom: auto; top: 22px; left: 50%; }
   .hitem { display: flex; gap: 12px; font-size: 14px; padding: 9px 2px; border-bottom: 1px solid var(--line); animation: rowIn .4s var(--ease) both; }
   .hitem time { color: var(--muted); font-size: 12.5px; min-width: 96px; font-variant-numeric: tabular-nums; }
   .hitem .hc { color: var(--muted); font-size: 12px; }
@@ -488,7 +522,7 @@
   body.compact.low #topbar > .seg { flex-basis: auto; flex-shrink: 1; min-width: 0; }
   body.compact.low #topbar .seg-btns button { padding: 7px 9px; font-size: 12.5px; white-space: nowrap; }
   body.compact.low #toast { bottom: calc(62px + env(safe-area-inset-bottom)); }
-  body.compact #groupCfg .hint { min-width: 0; }
+  body.compact #groupCfg .hint { display: none; }
   body.compact.low #topbar .seg-btns button .i { display: none; }
   body.compact.low #className { font-size: 17px; }
   body.compact.low #menuBtn { order: 9; width: 40px; height: 40px; }
@@ -544,6 +578,9 @@
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-userminus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11h-6"/></symbol>
   <symbol id="i-usercheck" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11l2 2 4-4"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-order" viewBox="0 0 24 24"><path d="M10 6h11"/><path d="M10 12h11"/><path d="M10 18h11"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24"><circle cx="6" cy="8" r="3"/><circle cx="18" cy="8" r="3"/><path d="M1.5 20a4.5 4.5 0 0 1 9 0"/><path d="M13.5 20a4.5 4.5 0 0 1 9 0"/><path d="M12 3v18" stroke-dasharray="2 2.5"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
@@ -563,17 +600,10 @@
         <select id="gBy" title="How to size the groups"><option value="count">Number of groups</option><option value="size">Students per group</option></select>
         <div class="stepper"><button class="icon" id="gMinus" title="Fewer"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button><input type="number" id="gNum" min="1" max="50" value="4"><button class="icon" id="gPlus" title="More"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
         <span id="gNumLabel" class="hint">groups</span>
+        <button class="btn" id="apartBtn" title="Students who should not be in the same group"><svg class="i" aria-hidden="true"><use href="#i-split"/></svg><span class="long">Keep apart</span><span id="apartN"></span></button>
       </div>
     </div>
     <button class="icon compact-only" id="menuBtn" title="Students, history and settings"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></button>
-    <div class="seg pick-only" id="afterSeg" role="group" aria-label="After a student is chosen">
-      <span class="seg-label">After a student is chosen</span>
-      <div class="seg-btns">
-        <span class="seg-thumb"></span>
-        <button data-after="remove" title="Everyone gets a turn before anyone is chosen again"><svg class="i" aria-hidden="true"><use href="#i-userminus"/></svg>Remove from wheel</button>
-        <button data-after="keep" title="Students can be chosen again"><svg class="i" aria-hidden="true"><use href="#i-usercheck"/></svg>Keep on wheel</button>
-      </div>
-    </div>
   </div>
   <div id="stageBody">
     <div id="wheelWrap">
@@ -583,7 +613,7 @@
       <div class="gb-inner">
         <div class="gb-head">
           <div><div class="gb-title">Groups</div><div id="gbInfo" class="hint"></div></div>
-<button class="btn" id="restartBtn" title="Take everyone out of their groups"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg>Start over</button>
+          <button class="btn" id="restartBtn" title="Take everyone out of their groups"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg>Start over</button>
           <button class="btn" id="gbCopy" title="Copy the groups as text"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
         </div>
         <div class="gb-track"><div id="gbBar"></div></div>
@@ -654,21 +684,26 @@
     <div class="divider"></div>
     <div class="countRow"><span id="rosterCount"></span><span class="legend"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Present</span></div>
     <div id="roster"></div>
-    <div class="grid2">
+    <div class="rosterActions">
       <button class="btn" id="resetRoundBtn" title="Return every student who has had a turn to the wheel"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg>Put everyone back</button>
       <button class="btn" id="allHereBtn" title="Mark every student present"><svg class="i" aria-hidden="true"><use href="#i-checks"/></svg>Mark all present</button>
-      <button class="btn" id="editTextBtn" title="Edit the whole list as plain text"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg>Edit as text</button>
-      <button class="btn" id="shuffleBtn" title="Randomize the order on the wheel"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg>Shuffle order</button>
-      <button class="btn" id="sortBtn" title="Sort students alphabetically"><svg class="i" aria-hidden="true"><use href="#i-sort"/></svg>Sort A–Z</button>
-      <button class="btn danger" id="clearBtn" title="Remove every student from this class"><svg class="i" aria-hidden="true"><use href="#i-eraser"/></svg>Remove all</button>
+      <button class="icon" id="rosterMore" title="More: edit, sort, random order, import" aria-haspopup="menu"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
     </div>
-    <button class="btn" id="importBtn" title="Add students from a spreadsheet saved as CSV, or a text file"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Import students from a file</button>
-    <div class="hint">Uncheck a student to mark them absent today. They stay on your class list but won't be chosen. Double-click a name to change it.</div>
+    <div class="hint">Uncheck anyone absent today. Double-click a name to change it.</div>
+    <div hidden>
+      <button id="editTextBtn"></button><button id="shuffleBtn"></button><button id="sortBtn"></button><button id="clearBtn"></button><button id="importBtn"></button>
+    </div>
   </div>
 
   <div class="panel" id="historyPanel">
-    <div class="label">Selection history</div>
-    <label class="setting"><span>Show this class only</span><input type="checkbox" class="switch" id="histThisClass" checked></label>
+    <div class="seg seg-wide" id="histSeg" role="group" aria-label="History view">
+      <div class="seg-btns">
+        <span class="seg-thumb"></span>
+        <button data-hv="recent" class="on"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg>Recent</button>
+        <button data-hv="totals"><svg class="i" aria-hidden="true"><use href="#i-sort"/></svg>Times chosen</button>
+      </div>
+    </div>
+    <label class="setting" id="histScope"><span>Show this class only</span><input type="checkbox" class="switch" id="histThisClass" checked></label>
     <div class="grid2">
       <button class="btn" id="exportHistBtn" title="Download the history as a spreadsheet you can open in Excel"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Excel</button>
       <button class="btn danger" id="clearHistBtn"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Clear history</button>
@@ -678,7 +713,7 @@
 
   <div class="panel" id="settingsPanel">
     <div class="label">Choosing students</div>
-    <label class="setting stack"><span>After a student is chosen<small>The highlighted choice on the result screen. You can still pick the other one each time.</small></span>
+    <label class="setting stack"><span>Highlighted choice after a pick<small>The result screen always offers both. This is the one Space chooses.</small></span>
       <select id="sAfter"><option value="remove">Remove from wheel</option><option value="keep">Keep on wheel</option></select></label>
     <label class="setting"><span>Never choose the same student twice in a row<small>Applies when students are kept on the wheel</small></span><input type="checkbox" class="switch" id="sNoRepeat"></label>
     <label class="setting"><span>Hide names on the wheel<small>Names appear only when a student is chosen</small></span><input type="checkbox" class="switch" id="sMystery"></label>
@@ -773,6 +808,19 @@
 </div>
 <div id="timerPill" title="Open timer"></div>
 <div id="updPill" role="status"><span id="updText">Update ready</span><button class="btn primary" id="updRestart"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg>Restart now</button><button class="icon" id="updLater" title="Later: it will update next time you open Name Wheel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+
+<div class="overlay" id="orderOverlay">
+  <div class="card order-card">
+    <div class="order-head"><h2 class="ttl"><svg class="i" aria-hidden="true"><use href="#i-order"/></svg>Random order</h2><span class="hint" id="orderInfo"></span></div>
+    <ol id="orderList"></ol>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" id="orderAgain"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg>Shuffle again</button>
+      <button class="btn" id="orderCopy"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
+      <button class="btn primary" id="orderClose">Done</button>
+    </div>
+  </div>
+</div>
+<div id="menu" role="menu"></div>
 
 <div class="overlay" id="askOverlay">
   <div class="card">
@@ -1301,17 +1349,32 @@ function faceFor(cont) {
     }
   }
   const maxW = R * 0.84 - hub - R * 0.06;
+  // Every name is drawn at the same scale so the wheel looks even. Names too long for that scale
+  // become "First L." before anything is cut short.
+  const labs = []; let ratio = 1;
+  for (let i = 0; i < n; i++) {
+    const span = SL[i].w / total * TAU;
+    const fBase = Math.max(9, Math.min(R * 0.115, live === 1 ? R * 0.14 : (R * 0.7) * Math.sin(Math.min(Math.PI / 2, span / 2)) * 1.25));
+    let label = S().mystery ? '?' : SL[i].s.name;
+    x.font = font(800, fBase); let r = maxW / Math.max(1, x.measureText(label).width);
+    if (r < 0.8) {
+      const parts = label.split(' ');
+      if (parts.length > 1) { const sh = parts[0] + ' ' + parts[parts.length - 1][0] + '.'; const r2 = maxW / Math.max(1, x.measureText(sh).width); if (r2 > r) { label = sh; r = r2; } }
+    }
+    labs.push({ fBase, label });
+    if (SL[i].w > 0.5) ratio = Math.min(ratio, r);
+  }
+  ratio = Math.max(0.62, ratio);
   for (let i = 0; i < n; i++) {
     const span = SL[i].w / total * TAU, alpha = animating ? clamp01((SL[i].w - 0.25) / 0.6) : 1;
     if (alpha <= 0.01) continue;
-    const fBase = Math.max(9, Math.min(R * 0.115, live === 1 ? R * 0.14 : (R * 0.7) * Math.sin(Math.min(Math.PI / 2, span / 2)) * 1.25));
     const light = lumRgb(colors[i]) > 0.6;
     x.save(); x.globalAlpha = alpha; x.rotate(ang[i] + span / 2);
     x.fillStyle = light ? '#111827' : '#ffffff'; x.textAlign = 'right'; x.textBaseline = 'middle';
     x.shadowColor = light ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.45)'; x.shadowBlur = 3; x.shadowOffsetY = 1;
-    let label = S().mystery ? '?' : SL[i].s.name, fs = fBase;
+    let { label, fBase } = labs[i], fs = Math.max(9, fBase * ratio);
     x.font = font(800, fs);
-    while (x.measureText(label).width > maxW && fs > fBase * 0.62 && fs > 9) { fs -= 1; x.font = font(800, fs); }
+    while (x.measureText(label).width > maxW && fs > 9) { fs -= 1; x.font = font(800, fs); if (fs < fBase * 0.62) break; }
     while (x.measureText(label).width > maxW && label.length > 2) label = label.slice(0, -2) + '…';
     x.fillText(label, R * 0.85, 0); x.restore();
   }
@@ -1927,6 +1990,67 @@ $('editTextBtn').onclick = async () => {
   c.students = next; c.picked = c.picked.filter(id => next.some(s => s.id === id)); save(); renderRoster(); refreshWheel(); faceKey = '';
   toast(`Saved ${plural(next.length, 'student')}.`, 'ok');
 };
+/* ---- small popup menu ---- */
+let menuFor = null;
+function openMenu(anchor, items) {
+  const m = $('menu');
+  if (menuFor === anchor && m.classList.contains('show')) { closeMenu(); return; }
+  m.innerHTML = '';
+  items.forEach(it => {
+    if (it === '-') { m.appendChild(document.createElement('hr')); return; }
+    const b = document.createElement('button'); b.setAttribute('role', 'menuitem'); if (it.danger) b.className = 'danger';
+    b.innerHTML = ICON(it.icon); b.append(it.label);
+    b.onclick = () => { closeMenu(); it.run(); };
+    m.appendChild(b);
+  });
+  menuFor = anchor; m.classList.remove('up');
+  const r = anchor.getBoundingClientRect(), mw = Math.max(230, m.offsetWidth), mh = m.offsetHeight;
+  const up = r.bottom + 6 + mh > innerHeight - 8;
+  m.classList.toggle('up', up);
+  m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + 'px';
+  m.style.top = (up ? Math.max(8, r.top - 6 - mh) : r.bottom + 6) + 'px';
+  m.classList.add('show'); ui('tap'); menuAt = performance.now();
+  setTimeout(() => { const f = m.querySelector('button'); if (f) f.focus({ preventScroll: true }); }, 30);
+}
+function closeMenu() { $('menu').classList.remove('show'); menuFor = null; }
+document.addEventListener('pointerdown', e => { if ($('menu').classList.contains('show') && !e.target.closest('#menu') && !e.target.closest('[aria-haspopup]')) closeMenu(); }, true);
+window.addEventListener('resize', closeMenu);
+let menuAt = 0;
+document.addEventListener('scroll', e => { if (performance.now() - menuAt > 400 && (!e.target.closest || !e.target.closest('#menu'))) closeMenu(); }, true);
+$('rosterMore').onclick = () => openMenu($('rosterMore'), [
+  { icon: 'order', label: 'Random order for presenting', run: showOrder },
+  '-',
+  { icon: 'edit', label: 'Edit the list as text', run: () => $('editTextBtn').click() },
+  { icon: 'sort', label: 'Sort A–Z', run: () => $('sortBtn').click() },
+  { icon: 'shuffle', label: 'Shuffle the wheel order', run: () => $('shuffleBtn').click() },
+  { icon: 'upload', label: 'Import students from a file', run: () => $('importBtn').click() },
+  '-',
+  { icon: 'eraser', label: 'Remove all students', danger: true, run: () => $('clearBtn').click() }
+]);
+
+/* ---- random order (presentations, turns at the board) ---- */
+let orderNames = [];
+function showOrder(again) {
+  const c = cls(), here = present(c);
+  if (!here.length) { toast('No students are marked present.', 'warn'); return; }
+  orderNames = shuffleArr(here.map(s => s.name));
+  const ol = $('orderList'); ol.innerHTML = '';
+  orderNames.forEach((n, k) => { const li = document.createElement('li'); li.textContent = n; li.style.setProperty('--k', Math.min(k, 40)); ol.appendChild(li); });
+  $('orderInfo').textContent = `${plural(here.length, 'student')} present` + (c.students.length - here.length ? ` · ${c.students.length - here.length} absent left out` : '');
+  if (!$('orderOverlay').classList.contains('show')) $('orderOverlay').classList.add('show');
+  play('riffle');
+  const last = state.history[state.history.length - 1];
+  if (again === true && last && last.order && last.classId === c.id) state.history.pop();
+  state.history.push({ t: Date.now(), classId: c.id, cls: c.name, order: true, names: orderNames.map((n, k) => `${k + 1}. ${n}`) });
+  save(); renderHistory(true);
+}
+$('orderAgain').onclick = () => showOrder(true);
+$('orderClose').onclick = () => $('orderOverlay').classList.remove('show');
+$('orderCopy').onclick = () => {
+  const text = orderNames.map((n, k) => `${k + 1}. ${n}`).join('\n'), done = () => toast('Order copied. Paste it anywhere.', 'ok');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done)); else fallbackCopy(text, done);
+};
+
 $('importBtn').onclick = () => { $('fileCsv').value = ''; $('fileCsv').click(); };
 $('fileCsv').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -1952,7 +2076,42 @@ $('fileCsv').onchange = async e => {
    ====================================================================== */
 function fmtTime(t) { const d = new Date(t); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
 const histItems = () => $('histThisClass').checked ? state.history.filter(h => h.classId === state.activeId) : state.history;
+let histView = 'recent';
+// How many times each student in this class has been chosen (spins only, not groups or orders).
+function timesChosen(c = cls()) {
+  const count = new Map(c.students.map(s => [s.name.toLowerCase(), 0]));
+  state.history.forEach(h => { if (h.classId !== c.id || h.groups || h.custom || h.order) return; h.names.forEach(n => { const k = n.toLowerCase(); if (count.has(k)) count.set(k, count.get(k) + 1); }); });
+  return c.students.map(s => ({ name: s.name, n: count.get(s.name.toLowerCase()) || 0, absent: s.absent }))
+    .sort((a, b) => a.n - b.n || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+}
+function renderTotals() {
+  const box = $('historyList'); box.innerHTML = '';
+  const rows = timesChosen(); if (!rows.length) { box.innerHTML = '<div class="empty">No students in this class yet.</div>'; return; }
+  const max = Math.max(1, ...rows.map(r => r.n)), zero = rows.filter(r => !r.n).length;
+  const note = document.createElement('div'); note.className = 'hint'; note.style.margin = '2px 0 6px';
+  note.textContent = zero ? `${plural(zero, 'student has', 'students have')} not been chosen yet. Fewest turns are at the top.` : 'Everyone has been chosen at least once. Fewest turns are at the top.';
+  box.appendChild(note);
+  rows.forEach((r, k) => {
+    const d = document.createElement('div'); d.className = 'tot' + (r.n ? '' : ' zero');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name + (r.absent ? ' (absent)' : '');
+    const bar = document.createElement('span'); bar.className = 'bar'; const fill = document.createElement('i'); fill.style.width = (r.n / max * 100) + '%'; fill.style.animationDelay = Math.min(k * 15, 400) + 'ms'; bar.appendChild(fill);
+    const b = document.createElement('b'); b.textContent = r.n;
+    d.append(nm, bar, b); box.appendChild(d);
+  });
+}
+function setHistView(v, sound) {
+  histView = v;
+  document.querySelectorAll('#histSeg button').forEach(b => b.classList.toggle('on', b.dataset.hv === v));
+  $('histScope').style.display = v === 'totals' ? 'none' : '';
+  placeSeg('histSeg'); if (sound) ui('tap'); renderHistory();
+}
+function placeSeg(id) {
+  const on = document.querySelector(`#${id} button.on`), th = document.querySelector(`#${id} .seg-thumb`); if (!on || !th) return;
+  th.style.width = on.offsetWidth + 'px'; th.style.transform = `translateX(${on.offsetLeft - 3}px)`;
+}
+document.querySelectorAll('#histSeg button').forEach(b => b.onclick = () => { if (histView !== b.dataset.hv) setHistView(b.dataset.hv, true); });
 function renderHistory(fresh) {
+  if (histView === 'totals') { renderTotals(); return; }
   const box = $('historyList'); box.innerHTML = '';
   const items = histItems().slice().reverse();
   if (!items.length) { box.innerHTML = '<div class="empty">No students have been chosen yet.</div>'; return; }
@@ -1960,13 +2119,20 @@ function renderHistory(fresh) {
     const d = document.createElement('div'); d.className = 'hitem';
     if (!(fresh && i === 0)) d.style.animation = 'none';
     const t = document.createElement('time'); t.textContent = fmtTime(h.t);
-    const n = document.createElement('div'); n.textContent = h.groups || h.custom ? h.names.join(' · ') : h.names.join(', ');
+    const n = document.createElement('div');
+    if (h.groups || h.order) { n.className = 'lines'; n.textContent = (h.order ? 'Random order\n' : '') + h.names.join('\n'); }
+    else n.textContent = h.custom ? h.names.join(' · ') : h.names.join(', ');
     if (!$('histThisClass').checked) { const cc = document.createElement('div'); cc.className = 'hc'; cc.textContent = h.cls; n.appendChild(cc); }
     d.append(t, n); box.appendChild(d);
   });
 }
 $('histThisClass').onchange = () => { ui('toggle', $('histThisClass').checked); renderHistory(); };
 $('exportHistBtn').onclick = () => {
+  if (histView === 'totals') {
+    const rows = timesChosen(); if (!rows.length) { toast('There are no students in this class yet.', 'warn'); return; }
+    download(safeName(cls().name) + ' times chosen.csv', '\ufeff' + ['Student,Times chosen'].concat(rows.map(r => csvCell(r.name) + ',' + r.n)).join('\r\n'));
+    return;
+  }
   const items = histItems(); if (!items.length) { toast('There is no history to download yet.', 'warn'); return; }
   const lines = ['Date,Time,Class,Students chosen'].concat(items.map(h => { const d = new Date(h.t);
     return [d.toLocaleDateString(), d.toLocaleTimeString(), csvCell(h.cls), csvCell(h.names.join('; '))].join(','); }));
@@ -2002,10 +2168,56 @@ function cleanGroups(c = cls()) {
 }
 const assignedIds = (c = cls()) => new Set(groupCfg(c).groups.flat());
 const groupOf = (c, id) => groupCfg(c).groups.findIndex(a => a.includes(id));
-function eligibleGroups(c = cls()) {
-  const gs = groupCfg(c).groups, min = Math.min(...gs.map(a => a.length));
-  return gs.map((a, i) => a.length === min ? i : -1).filter(i => i >= 0);
+// Students who should not share a group: c.apart is a list of sets of student ids.
+function partnerMap(c = cls()) {
+  const m = new Map(), ok = new Set(c.students.map(s => s.id));
+  (c.apart || []).forEach(set => set.forEach(a => set.forEach(b => {
+    if (a === b || !ok.has(a) || !ok.has(b)) return;
+    if (!m.has(a)) m.set(a, new Set()); m.get(a).add(b);
+  })));
+  return m;
 }
+// Groups this student may join: sizes stay as even as possible (they never differ by more than one),
+// groups without someone they should be kept apart from come first, then the smallest.
+function eligibleIn(gs, n, sid, P) {
+  const G = gs.length, cap = Math.ceil(n / Math.max(1, G)), big = n % G || G, full = gs.filter(a => a.length >= cap).length;
+  let ok = gs.map((a, i) => (a.length + 1 < cap || (a.length + 1 === cap && full < big)) ? i : -1).filter(i => i >= 0);
+  if (!ok.length) { const mn = Math.min(...gs.map(a => a.length)); ok = gs.map((a, i) => a.length === mn ? i : -1).filter(i => i >= 0); }
+  const mine = sid && P && P.get(sid);
+  if (mine) { const free = ok.filter(i => !gs[i].some(id => mine.has(id))); if (free.length) ok = free; }
+  const mn = Math.min(...ok.map(i => gs[i].length));
+  return ok.filter(i => gs[i].length === mn);
+}
+function eligibleGroups(c = cls(), sid) { return eligibleIn(groupCfg(c).groups, present(c).length, sid, partnerMap(c)); }
+// Pairs that ended up together anyway (only possible when the rules can't all be kept).
+function apartClashes(c = cls()) {
+  const P = partnerMap(c), out = [];
+  groupCfg(c).groups.forEach((ids, gi) => ids.forEach((a, k) => ids.slice(k + 1).forEach(b => { if (P.has(a) && P.get(a).has(b)) out.push([a, b, gi]); })));
+  return out;
+}
+function updateApartBtn() { const n = (cls().apart || []).filter(set => set.length > 1).length; $('apartN').textContent = n || ''; }
+$('apartBtn').onclick = async () => {
+  if (busy) return;
+  const c = cls(), byId = new Map(c.students.map(s => [s.id, s.name]));
+  const now = (c.apart || []).map(set => set.map(id => byId.get(id)).filter(Boolean)).filter(a => a.length > 1).map(a => a.join(', ')).join('\n');
+  const txt = await ask({ title: 'Keep apart', msg: 'Students on the same line are put in different groups. Separate names with commas, one set per line. For example: Ava, Liam', area: now, ok: 'Save' });
+  if (txt === null) return;
+  const find = name => {
+    const k = name.trim().toLowerCase(); if (!k) return null;
+    let m = c.students.filter(s => s.name.toLowerCase() === k); if (m.length === 1) return m[0].id;
+    m = c.students.filter(s => s.name.toLowerCase().split(' ')[0] === k); if (m.length === 1) return m[0].id;
+    m = c.students.filter(s => s.name.toLowerCase().startsWith(k)); return m.length === 1 ? m[0].id : null;
+  };
+  const missing = [], sets = [];
+  txt.split(/\r?\n/).forEach(line => {
+    const ids = [];
+    line.split(/[,;]/).map(t => t.trim()).filter(Boolean).forEach(nm => { const id = find(nm); if (id) { if (!ids.includes(id)) ids.push(id); } else missing.push(nm); });
+    if (ids.length > 1) sets.push(ids);
+  });
+  c.apart = sets; save(); updateApartBtn(); ui('tap');
+  if (missing.length) toast(`Couldn't find ${missing.map(m => '"' + m + '"').join(', ')} in this class. Check the spelling.`, 'warn');
+  else toast(sets.length ? `Saved. ${plural(sets.length, 'set')} of students will be kept apart.` : 'No students are being kept apart.', 'ok');
+};
 
 let boardKey = '';
 const inFlight = new Set(), flights = new Set();
@@ -2051,7 +2263,7 @@ function updateGroupButtons() {
   $('autoBtn').disabled = !left && !autoRun;
   $('instantBtn').disabled = busy || !left;
   $('restartBtn').disabled = busy || !placed;
-  $('gBy').disabled = $('gNum').disabled = busy || autoRun;
+  $('gBy').disabled = $('gNum').disabled = $('apartBtn').disabled = busy || autoRun;
 }
 
 // A highlight hops across the groups that have room, slowing down until it stops on the chosen one.
@@ -2115,7 +2327,7 @@ async function assignNext(fast, perMs) {
   const [idx] = await spinCore([Math.floor(rand() * wheelNames.length)], [T], { speed });
   const student = wheelNames[idx];
   play('ding');
-  const elig = eligibleGroups(c), gi = elig[Math.floor(rand() * elig.length)];
+  const elig = eligibleGroups(c, student.id), gi = elig[Math.floor(rand() * elig.length)];
   if (!quick) { await sleep(fast ? 60 : 380); await roulette(elig, gi, fast); }
   else if (perMs > 1300) await roulette(elig, gi, true);
   else { const card = document.querySelector(`#gbCards .gcard[data-i="${gi}"]`); if (card) { card.classList.remove('pick'); void card.offsetWidth; card.classList.add('pick'); } }
@@ -2156,9 +2368,16 @@ async function placeEveryoneNow() {
   const c = cls(), g = cleanGroups(c); finishLayout(); syncWheel(false);
   const left = shuffleArr(pool(c).slice()); if (!left.length) return;
   busy = true; setSpinButton(true);
-  const moves = left.map(s => { const elig = eligibleGroups(c), gi = elig[Math.floor(rand() * elig.length)]; g.groups[gi].push(s.id); return [s, gi]; });
+  // Try a few random plans and keep the first that keeps everyone apart who should be.
+  const P = partnerMap(c), n = present(c).length; let moves = null, best = Infinity;
+  for (let t = 0; t < (P.size ? 80 : 1) && best > 0; t++) {
+    const gs = g.groups.map(a => a.slice()), order = shuffleArr(left.slice()).sort((a, b) => (P.has(b.id) ? 1 : 0) - (P.has(a.id) ? 1 : 0));
+    let bad = 0;
+    const mv = order.map(s => { const elig = eligibleIn(gs, n, s.id, P), gi = elig[Math.floor(rand() * elig.length)];
+      if (P.has(s.id) && gs[gi].some(id => P.get(s.id).has(id))) bad++; gs[gi].push(s.id); return [s, gi]; });
+    if (bad < best) { best = bad; moves = shuffleArr(mv); }
+  }
   // fly them in a quick cascade, then show the finished groups
-  g.groups.forEach((a, i) => { g.groups[i] = a.filter(id => !moves.some(([s]) => s.id === id)); });
   renderBoard();
   const flights = [];
   moves.forEach(([s, gi], k) => {
@@ -2177,7 +2396,9 @@ function groupsComplete() {
   if (B) { SFX.win(B, B.c.currentTime + 0.05); if (S().applause) SFX.applause(B, B.c.currentTime + 0.5); }
   if (S().confetti) confetti();
   document.querySelectorAll('#gbCards .gcard').forEach((cd, i) => { cd.style.setProperty('--i', i); cd.classList.remove('done'); void cd.offsetWidth; cd.classList.add('done'); });
-  toast(`Everyone is in a group: ${plural(g.groups.length, 'group')}.`, 'ok');
+  const clash = apartClashes(c), nm = id => (c.students.find(s => s.id === id) || {}).name;
+  if (clash.length) toast(`Everyone is in a group, but ${nm(clash[0][0])} and ${nm(clash[0][1])} had to share Group ${clash[0][2] + 1}. There weren't enough groups to keep everyone apart.`, 'warn');
+  else toast(`Everyone is in a group: ${plural(g.groups.length, 'group')}.`, 'ok');
   state.history.push({ t: Date.now(), classId: c.id, cls: c.name, groups: true,
     names: g.groups.map((ids, i) => `Group ${i + 1}: ` + ids.map(id => (c.students.find(s => s.id === id) || {}).name).filter(Boolean).join(', ')) });
   save(); renderHistory(true);
@@ -2578,17 +2799,11 @@ setInterval(() => { if (Date.now() - updLastCheck > 3 * 3600e3) checkForUpdate(f
 /* ======================================================================
    Settings and small UI behaviours
    ====================================================================== */
-function placeThumb() {
-  const on = document.querySelector('#afterSeg .seg-btns button.on'), th = document.querySelector('#afterSeg .seg-thumb'); if (!on || !th) return;
-  th.style.width = on.offsetWidth + 'px'; th.style.transform = `translateX(${on.offsetLeft - 3}px)`;
-}
+function placeThumb() {}
 function setAfterPick(v, sound) {
-  S().afterPick = v; save();
-  document.querySelectorAll('#afterSeg .seg-btns button').forEach(b => b.classList.toggle('on', b.dataset.after === v));
-  $('sAfter').value = v; placeThumb();
+  S().afterPick = v; save(); $('sAfter').value = v;
   if (sound) ui('toggle', v === 'remove');
 }
-document.querySelectorAll('#afterSeg .seg-btns button').forEach(b => b.onclick = () => setAfterPick(b.dataset.after, true));
 function fillRange(el) { el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
 function bindSettings() {
   const s = S();
@@ -2634,7 +2849,7 @@ function selectTab(id) {
   const t = document.querySelector(`.tab[data-tab="${id}"]`); if (!t) return;
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === id));
-  requestAnimationFrame(placeInk);
+  requestAnimationFrame(() => { placeInk(); placeSeg('histSeg'); });
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => { if (!t.classList.contains('active')) { selectTab(t.dataset.tab); ui('tap'); } });
 // Ripple from the pointer on every button
@@ -2696,6 +2911,8 @@ document.addEventListener('keydown', e => {
   const el = document.activeElement, tag = (el && el.tagName) || '';
   const typing = /INPUT|TEXTAREA|SELECT/.test(tag) && !(el.type === 'checkbox' || el.type === 'range');
   const win = $('winnerOverlay').classList.contains('show');
+  if (e.key === 'Escape' && $('menu').classList.contains('show')) { closeMenu(); return; }
+  if (e.key === 'Escape' && $('orderOverlay').classList.contains('show')) { $('orderClose').click(); return; }
   if (e.key === 'Escape') {
     if (win) { if (isCustom()) closeCombo(false); return; }
     if (document.body.classList.contains('sheet-open')) { closeSheet(); return; }
@@ -2732,6 +2949,7 @@ function renderAll(opts = {}) {
   if (autoRun) autoRun = false;
   renderClasses(); renderRoster(opts); renderHistory();
   if (opts.reset) { finishLayout(); slices = []; wheelNames = []; clearWheelHighlights(); }
+  updateApartBtn();
   if (isGroups()) renderBoard();
   if (isCustom()) { wheels.forEach(w => { w.c = null; }); renderWheelsEditor(); }
   refreshWheel(!opts.reset);
@@ -2760,7 +2978,9 @@ try { localStorage.removeItem('nameWheel.boot'); } catch (e) {}
 setVerLine(onUpdateHost ? 'online version' : '');
 try {
   const upd = sessionStorage.getItem('nameWheel.updated');
-  if (upd === APP_VERSION) { sessionStorage.removeItem('nameWheel.updated'); const nt = (cachedUpdate() || {}).notes; setTimeout(() => toast(`Name Wheel was updated to version ${APP_VERSION}.` + (nt ? ` ${nt}` : ''), 'ok'), 1800); }
+  sessionStorage.removeItem('nameWheel.updated');
+  let told = null; try { told = localStorage.getItem('nameWheel.told'); } catch (e) {}
+  if (upd === APP_VERSION && told !== APP_VERSION) { try { localStorage.setItem('nameWheel.told', APP_VERSION); } catch (e) {} const nt = (cachedUpdate() || {}).notes; setTimeout(() => toast(`Name Wheel was updated to version ${APP_VERSION}.` + (nt ? ` ${nt}` : ''), 'ok'), 1800); }
 } catch (e) {}
 // If a restart was meant to bring a newer version but didn't, fetch it again right away.
 let expectV = null; try { expectV = sessionStorage.getItem('nameWheel.expect'); sessionStorage.removeItem('nameWheel.expect'); } catch (e) {}
