@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a1020">
 <title>Name Wheel</title>
 <script id="savedData" type="application/json">null</script>
-<script>window.NW_VERSION = '2026.12.14.1';</script>
+<script>window.NW_VERSION = '2026.12.14.2';</script>
 <script>
 // Automatic updates: if a newer version was downloaded earlier, run it instead of this one.
 // Classes saved inside this file are carried into the newer version.
@@ -608,7 +608,7 @@
  <div class="aside-inner">
   <div class="sheet-handle compact-only" id="sheetHandle"><span></span><button class="icon" id="sheetClose" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <div class="side-head">
-    <div class="brand"><h1><svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg>Name Wheel</h1><span class="pill">Works offline</span></div>
+    <div class="brand"><h1><svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg>Name Wheel</h1><span class="pill">Works offline · Updates itself</span></div>
     <div class="seg seg-wide" id="modeSeg" role="group" aria-label="Mode">
       <div class="seg-btns">
         <span class="seg-thumb"></span>
@@ -2760,7 +2760,7 @@ try { localStorage.removeItem('nameWheel.boot'); } catch (e) {}
 setVerLine(onUpdateHost ? 'online version' : '');
 try {
   const upd = sessionStorage.getItem('nameWheel.updated');
-  if (upd === APP_VERSION) { sessionStorage.removeItem('nameWheel.updated'); setTimeout(() => toast(`Name Wheel was updated to version ${APP_VERSION}.`, 'ok'), 1800); }
+  if (upd === APP_VERSION) { sessionStorage.removeItem('nameWheel.updated'); const nt = (cachedUpdate() || {}).notes; setTimeout(() => toast(`Name Wheel was updated to version ${APP_VERSION}.` + (nt ? ` ${nt}` : ''), 'ok'), 1800); }
 } catch (e) {}
 // If a restart was meant to bring a newer version but didn't, fetch it again right away.
 let expectV = null; try { expectV = sessionStorage.getItem('nameWheel.expect'); sessionStorage.removeItem('nameWheel.expect'); } catch (e) {}
