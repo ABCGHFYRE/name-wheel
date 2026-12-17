@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a1020">
 <title>Name Wheel</title>
 <script id="savedData" type="application/json">null</script>
-<script>window.NW_VERSION = '2026.12.14.4';</script>
+<script>window.NW_VERSION = '2026.12.16.1';</script>
 <script>
 // Automatic updates: if a newer version was downloaded earlier, run it instead of this one.
 // Classes saved inside this file are carried into the newer version.
@@ -112,6 +112,7 @@
   .tb-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex: none; }
   #stageBody { flex: 1; display: flex; min-height: 0; }
   #wheelWrap { flex: 1; min-width: 0; min-height: 0; position: relative; display: block; }
+  body.grabbing, body.grabbing #wheel { cursor: grabbing !important; }
   #wheel { position: absolute; left: 0; top: 0; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: none; }
 
   /* the dock under the wheel */
@@ -645,7 +646,7 @@
   </div>
   <div id="stageBody">
     <div id="wheelWrap">
-      <canvas id="wheel" title="Click the wheel or press Space to spin"></canvas>
+      <canvas id="wheel" title="Click the wheel to spin it, or grab it and throw it"></canvas>
     </div>
     <div id="groupBoard">
       <div class="gb-inner">
@@ -799,6 +800,8 @@
         <h3>Keyboard shortcuts</h3>
         <div class="keys">
           <span><span class="kbd">Space</span></span><span>Spin, or confirm the highlighted choice</span>
+          <span><span class="kbd">Page Down</span> <span class="kbd">→</span></span><span>Clicker: same as Space</span>
+          <span><span class="kbd">Page Up</span> <span class="kbd">←</span></span><span>Clicker: the other choice after a pick</span>
           <span><span class="kbd">R</span> <span class="kbd">K</span></span><span>Remove or keep the chosen student</span>
           <span><span class="kbd">A</span></span><span>Mark the chosen student absent and spin again</span>
           <span><span class="kbd">G</span></span><span>Switch between Pick and Groups</span>
@@ -916,7 +919,15 @@ function step(P, st) {
   st.pw += ((-kf * st.ph - cf * st.pw + flapTorque) / If) * dt; st.ph += st.pw * dt;
   if (st.ph > P.phiMax) { st.ph = P.phiMax; if (st.pw > 0) st.pw *= -0.35; }
   if (st.ph < -P.phiMax) { st.ph = -P.phiMax; if (st.pw < 0) st.pw *= -0.35; }
-  const aw = wheelForce - P.visc * st.w, fr = P.mu;
+  // A hand on the wheel: P.sched is a list of pushes {a, t} or {a, stop} (push until the wheel stops going backwards).
+  let ext = 0;
+  if (P.sched && st.seg < P.sched.length) {
+    const g = P.sched[st.seg];
+    if (g.stop ? st.w >= 0 : st.segT >= g.t) { st.seg++; st.segT = 0; if (g.stop) st.w = 0; }
+    if (st.seg < P.sched.length) { ext = P.sched[st.seg].a; st.segT += dt; }
+  }
+  st.driving = !!(P.sched && st.seg < P.sched.length);
+  const aw = wheelForce - P.visc * st.w + ext, fr = P.mu;
   if (Math.abs(st.w) > 1e-4) {
     const nw = st.w + (aw - Math.sign(st.w) * fr) * dt;
     st.w = (Math.sign(nw) !== Math.sign(st.w) && Math.abs(wheelForce) < fr) ? 0 : nw;
@@ -924,7 +935,7 @@ function step(P, st) {
   st.th += st.w * dt;
   return { contact, impact };
 }
-const isAtRest = st => Math.abs(st.w) < 1e-4 && Math.abs(st.pw) < 0.03;
+const isAtRest = st => !st.driving && Math.abs(st.w) < 1e-4 && Math.abs(st.pw) < 0.03;
 function resultIndex(P, st) {
   const t = P.L * Math.sin(st.ph) / P.Rp;
   return Math.floor((((-Math.PI / 2 + t - st.th) % TAU) + TAU) % TAU / P.s) % P.n;
@@ -1275,7 +1286,7 @@ let wheelNames = [];          // students on the wheel once animations settle
 let P = makePhysics(12);
 let wheels = [];
 let busy = false, frameDt = 0, dirty = true;
-let layoutAnim = null, windRun = null, introT0 = 0, hubPulseT0 = 0, lastBulbStep = -1;
+let dragRun = null, layoutAnim = null, windRun = null, introT0 = 0, hubPulseT0 = 0, lastBulbStep = -1;
 let face = null, faceKey = '', rimSprite = null, rimKey = '', bulbOn = null, bulbOff = null;
 let spinJob = null, rumble = null, spinBus = null;
 const font = (w, px) => `${w} ${px}px "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif`;
@@ -1640,6 +1651,21 @@ function loop(now) {
     dirty = true;
     if (p >= 1) { const go = windRun.go; windRun = null; go(); }
   }
+  if (dragRun) {
+    const w = wheels[dragRun.wi], st = dragRun.st, Pw = dragRun.P;
+    if (w) {
+      const el = Math.min(0.05, Math.max(0, (now - dragRun.last) / 1000)); dragRun.last = now;
+      const n = Math.max(1, Math.round(el / Pw.dt)), from = st.th, v = (dragRun.target - from) / Math.max(el, 1e-3);
+      const B = liveBus(); let k = 0;
+      for (; k < n; k++) {
+        st.w = v; const res = step(Pw, st); st.th = from + (dragRun.target - from) * (k + 1) / n;
+        const at = B ? B.c.currentTime + 0.02 + k * Pw.dt : 0;
+        if (res.contact && !dragRun.wasContact && B && at - dragRun.lastClackT > 0.03) { SFX.clack(B, at, Math.min(1, Math.max(0.15, res.impact / 6))); dragRun.lastClackT = at; }
+        dragRun.wasContact = res.contact;
+      }
+      st.w = 0; w.ws = { ...st }; w.bulbPhase += Math.abs(v) * el * 2.2; dirty = true;
+    }
+  }
   if (spinJob) advanceSpins(now);
   if (introT0 || (hubPulseT0 && now - hubPulseT0 < 500) || wheels.some(w => w.hl || w.from || w.appearT0)) dirty = true;
   const bs = Math.floor(now / 650); if (bs !== lastBulbStep) { lastBulbStep = bs; dirty = true; }
@@ -1662,29 +1688,44 @@ function spinCore(targets, durations, opts = {}) {
   const speed = Math.max(1, opts.speed || 1);
   return new Promise(resolve => {
     if (!isCustom()) P = makePhysics(wheelNames.length);
-    const wind = !reduceMotion && speed <= 1.5;
-    let windup = 0;
+    const thr = nextThrow && performance.now() - nextThrow.t < 1500 && speed <= 1.5 ? nextThrow : null; nextThrow = null;
+    const hand = !thr && !reduceMotion && speed <= 1.5;
     wheels.forEach((w, i) => {
       const n = contentOf(w).names.length;
       const Pw = makePhysics(n), T = durations[i], turns = 0.9 * T + 1.5, wb = tuneSpin(Pw, T, turns), spread = Math.max(0.1, 0.7 / turns);
-      windup = wind ? Math.min(0.14, Pw.s * 0.32) : 0;
-      const st0 = { th: w.ws.th - windup, w: 0, ph: w.ws.ph, pw: w.ws.pw };
+      const st0 = { th: w.ws.th, w: 0, ph: w.ws.ph, pw: w.ws.pw, seg: 0, segT: 0 };
       let w0 = wb;
-      for (let k = 0; k < 900; k++) { w0 = wb * (1 - spread + 2 * spread * rand()); if (simulate(Pw, { ...st0, w: w0 }) === targets[i]) break; }
+      if (thr) {
+        // Thrown by hand: never slower than a normal spin, up to about twice as fast, in the direction it was thrown.
+        // The wheel's drag is adjusted (within a range you can't see) so it still lands on the fairly chosen name.
+        const dir = Math.sign(thr.w) || 1; w0 = dir * Math.min(wb * 2.2, Math.max(wb, Math.abs(thr.w)));
+        const v0 = Pw.visc;
+        for (let k = 0; k < 900; k++) { Pw.visc = v0 * (0.8 + 0.4 * rand()); if (simulate(Pw, { ...st0, w: w0 }) === targets[i]) break; }
+      } else if (hand) {
+        // An invisible hand: pull the wheel back a little, stop, then push it up to speed.
+        const base = { pull: 6, t1: 0.26, hold: 0.08, tr: 0.15 };
+        const push = w => [{ a: -base.pull, t: base.t1 }, { a: base.pull, stop: true }, { a: 0, t: base.hold }, { a: w / base.tr + Pw.mu + Pw.visc * w * 0.5, t: base.tr }];
+        let wt = wb;
+        for (let k = 0; k < 900; k++) { wt = wb * (1 - spread + 2 * spread * rand()); Pw.sched = push(wt); if (simulate(Pw, { ...st0, w: 0 }) === targets[i]) break; }
+        Pw.sched = push(wt); w0 = 0;
+      } else {
+        for (let k = 0; k < 900; k++) { w0 = wb * (1 - spread + 2 * spread * rand()); if (simulate(Pw, { ...st0, w: w0 }) === targets[i]) break; }
+      }
       w.P = Pw; w.plan = { st0, w0 }; w.hl = null; w.result = null; w.bulbMode = 'spin'; removeTag(w);
     });
     busy = true; setSpinButton(true);
     spinJob = { resolve, left: wheels.length, results: new Array(wheels.length), speed };
     const launch = () => {
       const B = liveBus(); spinBus = B;
-      if (B) { if (speed < 3) SFX.launch(B, B.c.currentTime + 0.005); rumble = SFX.rumble(B, B.c.currentTime); }
+      if (B) {
+        if (hand) { SFX.windup(B, B.c.currentTime + 0.005, 0.5); SFX.launch(B, B.c.currentTime + 0.56); }
+        else if (speed < 3) SFX.launch(B, B.c.currentTime + 0.005);
+        rumble = SFX.rumble(B, B.c.currentTime);
+      }
       const now = performance.now();
       wheels.forEach(w => { w.spin = { st: { ...w.plan.st0, w: w.plan.w0 }, acc: 0, last: now, rest: 0, steps: 0, wasContact: false, lastClack: -1e9, lastClackT: -1 }; });
     };
-    if (windup > 0) {
-      play('windup', 0.32);
-      windRun = { t0: performance.now(), dur: 320, from: wheels.map(w => w.ws.th), to: wheels.map(w => w.plan.st0.th), go: launch };
-    } else launch();
+    launch();
   });
 }
 function advanceSpins(now) {
@@ -2915,13 +2956,52 @@ document.addEventListener('pointerdown', e => {
    Keyboard and start-up
    ====================================================================== */
 $('spinBtn').onclick = spin;
-// Tap the wheel, or flick it, to spin.
-let flick = null, skipClick = false;
-wheel.addEventListener('pointerdown', e => { flick = { x: e.clientX, y: e.clientY, t: performance.now() }; });
-wheel.addEventListener('pointerup', e => {
-  if (!flick) return; const dx = e.clientX - flick.x, dy = e.clientY - flick.y, dt = performance.now() - flick.t; flick = null;
-  if (Math.hypot(dx, dy) > 36 && dt < 700) { skipClick = true; spin(); }
+// Tap the wheel to spin it, or grab it and throw it. A throw is never slower than a normal spin.
+let grab = null, skipClick = false, nextThrow = null;
+function wheelAt(x, y) {
+  let best = null, bd = Infinity;
+  wheels.forEach((w, i) => { const d = Math.hypot(x - w.cx, y - w.cy); if (d < w.R * 1.08 && d < bd) { bd = d; best = i; } });
+  return best;
+}
+wheel.addEventListener('pointerdown', e => {
+  if (busy || anyOverlay() || e.button > 0) return;
+  const r = wheel.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, wi = wheelAt(x, y);
+  grab = { id: e.pointerId, x0: e.clientX, y0: e.clientY, wi, dragging: false, samples: [] };
 });
+wheel.addEventListener('pointermove', e => {
+  if (!grab || e.pointerId !== grab.id || grab.wi === null) return;
+  if (busy) { grab = null; return; }
+  const r = wheel.getBoundingClientRect(), w = wheels[grab.wi]; if (!w) return;
+  const ang = Math.atan2(e.clientY - r.top - w.cy, e.clientX - r.left - w.cx), now = performance.now();
+  if (!grab.dragging) {
+    if (Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) < 8) return;
+    grab.dragging = true; grab.last = ang; finishLayout(); clearWheelHighlights();
+    try { wheel.setPointerCapture(e.pointerId); } catch (err) {}
+    dragRun = { wi: grab.wi, P: makePhysics(contentOf(w).names.length), st: { ...w.ws, w: 0 }, target: w.ws.th, last: now, wasContact: false, lastClackT: 0 };
+    document.body.classList.add('grabbing');
+  }
+  const d = wrapPi(ang - grab.last); grab.last = ang;
+  dragRun.target += d;
+  grab.samples.push([now, dragRun.target]); while (grab.samples.length > 2 && now - grab.samples[0][0] > 90) grab.samples.shift();
+});
+function endGrab(e, cancel) {
+  if (!grab || (e && e.pointerId !== grab.id)) return;
+  const g = grab; grab = null;
+  if (!g.dragging) return;
+  skipClick = true; setTimeout(() => { skipClick = false; }, 400);
+  document.body.classList.remove('grabbing');
+  const now = performance.now(), sm = g.samples.filter(s => now - s[0] < 120);
+  let v = 0;
+  if (sm.length > 1) { const a = sm[0], b = sm[sm.length - 1]; v = (b[1] - a[1]) / Math.max(0.016, (b[0] - a[0]) / 1000); }
+  if (!v && g.samples.length > 1) v = Math.sign(g.samples[g.samples.length - 1][1] - g.samples[0][1]);
+  if (dragRun) { const w = wheels[dragRun.wi]; if (w) { w.ws = { ...dragRun.st, th: dragRun.target, w: 0 }; } dragRun = null; }
+  if (cancel) return;
+  nextThrow = { w: v || 1, t: now };
+  spin();
+}
+wheel.addEventListener('pointerup', e => endGrab(e, false));
+wheel.addEventListener('pointercancel', e => endGrab(e, true));
+wheel.addEventListener('lostpointercapture', e => { if (grab && grab.dragging) endGrab(e, false); });
 wheel.addEventListener('click', () => { if (skipClick) { skipClick = false; return; } spin(); });
 
 /* ======================================================================
@@ -2969,7 +3049,16 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase();
+  let k = e.key.toLowerCase();
+  // Presentation clickers send Page Down / Page Up (some send the right and left arrows).
+  const fwd = k === 'pagedown' || k === 'arrowright', back = k === 'pageup' || k === 'arrowleft';
+  if ((fwd || back) && el && el.type === 'range') return;
+  if (back) {
+    e.preventDefault();
+    if (win && !isCustom()) endTurn(S().afterPick === 'remove' ? 'keep' : 'remove');
+    return;
+  }
+  if (fwd) k = ' ';
   if (win && isCustom()) {
     if (k === ' ' || k === 'enter') { e.preventDefault(); closeCombo(true); }
     else if (k === 't') $('winTimerBtn').click();

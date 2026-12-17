@@ -1,4 +1,4 @@
 {
-  "version": "2026.12.14.4",
-  "notes": "Name Wheel has a new look. Settings are now behind the gear at the top of the side panel."
+  "version": "2026.12.16.1",
+  "notes": "New: grab the wheel and throw it, presentation clickers work (Page Down spins), and the wheel winds back before each spin."
 }
